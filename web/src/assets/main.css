@@ -1,0 +1,129 @@
+:root {
+  /* warna dasar */
+  --blue-700: #3368a0;
+  --blue-800: #244b78;
+  --blue-400: #66a3bf;
+  --blue-100: #e3f0f5;
+  --blue-50: #f4f9fb;
+  --white: #ffffff;
+  --gray-900: #17242d;
+  --gray-600: #4d5e69;
+  --gray-400: #7c8b94;
+  --gray-200: #d8e1e6;
+  --red: #b3261e;
+  --yellow: #855300;
+  --green: #1e6b3a;
+
+  /* warna berdasarkan fungsi (ini yang dipakai di komponen) */
+  --bg: var(--blue-50);
+  --surface: var(--white);
+  --text: var(--gray-900);
+  --muted: var(--gray-600);
+  --line: var(--gray-200);
+  --control: var(--gray-400);
+  --action: var(--blue-700);
+  --action-hover: var(--blue-800);
+  --on-action: var(--white);
+  --selected: var(--blue-100);
+  --accent: var(--blue-400);
+  --danger: var(--red);
+  --warning: var(--yellow);
+  --success: var(--green);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/20px system-ui,
+    'Segoe UI',
+    sans-serif;
+}
+
+h1 {
+  font-size: 24px;
+  line-height: 32px;
+  margin: 0 0 4px;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--action);
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  border: 1px solid var(--action);
+  background: var(--surface);
+  color: var(--action);
+  font: 500 14px system-ui, 'Segoe UI', sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn.primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.btn.primary:hover {
+  background: var(--action-hover);
+}
+
+/* warna status: dipakai untuk ikon + teks */
+.waiting {
+  color: var(--warning);
+}
+.in-progress {
+  color: var(--action);
+}
+.resolved {
+  color: var(--success);
+}
+.rejected {
+  color: var(--danger);
+}
+
+/* label status berbentuk kotak kecil */
+.st {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
