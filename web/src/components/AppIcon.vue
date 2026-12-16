@@ -15,6 +15,12 @@ import {
   LogOut,
   Menu,
   RotateCw,
+  Check,
+  Copy,
+  Link,
+  Pencil,
+  Plus,
+  Unlink,
 } from '@lucide/vue'
 
 const props = defineProps<{ name: string }>()
@@ -34,6 +40,12 @@ const ICONS: Record<string, Component> = {
   'log-out': LogOut,
   menu: Menu,
   'rotate-cw': RotateCw,
+  check: Check,
+  copy: Copy,
+  link: Link,
+  pencil: Pencil,
+  plus: Plus,
+  unlink: Unlink,
 }
 
 const icon = computed(() => ICONS[props.name])

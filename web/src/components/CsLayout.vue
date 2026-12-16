@@ -9,7 +9,7 @@ const menuOpen = ref(false)
 const items = [
   { label: 'Dashboard', icon: 'layout-dashboard', to: '/cs/dashboard' },
   { label: 'Aduan', icon: 'inbox', to: '/cs/aduan' },
-  { label: 'Produk', icon: 'layout-grid', to: null },
+  { label: 'Produk', icon: 'layout-grid', to: '/cs/products' },
 ]
 </script>
 

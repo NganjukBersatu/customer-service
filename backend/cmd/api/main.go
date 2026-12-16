@@ -4,14 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
+  "log/slog"
 	"net/http"
 	"os"
-	"os/signal"
+  "os/signal"
 	"syscall"
 	"time"
 
-	"github.com/NganjukBersatu/customer-service/backend/internal/config"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+
+	"github.com/NganjukBersatu/customer-service/backend/internal/platform"
+	"github.com/NganjukBersatu/customer-service/backend/internal/product"
+  
+  "github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
 	"github.com/NganjukBersatu/customer-service/backend/internal/httpapi"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
@@ -21,9 +27,22 @@ const shutdownTimeout = 10 * time.Second
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+
 	if err := run(logger); err != nil {
-		logger.Error("server stopped", "error", err)
+		logger.Error("api stopped", "error", err)
 		os.Exit(1)
+	}
+}
+
+func run(logger *slog.Logger) error {
+	addr := os.Getenv("APP_ADDR")
+	if addr == "" {
+		return errors.New("APP_ADDR is required")
+	}
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		return errors.New("DATABASE_URL is required")
 	}
 }
 
@@ -42,10 +61,18 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
+	pool, err := platform.NewPool(context.Background(), dbURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
 	mux := http.NewServeMux()
 	api := httpapi.New(mux)
 	httpapi.RegisterPing(api)
 	ticket.Register(api, ticket.NewService(pool), logger)
+
+		product.Register(api, product.NewStore(pool))
 
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,
