@@ -1,0 +1,64 @@
+import { STATUS_META, type TicketStatus } from '../../lib/status'
+
+export type TicketPriority = 'urgent' | 'medium' | 'low'
+
+export interface Ticket {
+  id: string
+  ticket_number: string
+  title: string
+  product_name: string
+  priority: TicketPriority
+  status: TicketStatus
+  created_at: string
+}
+
+export interface TicketDetail extends Ticket {
+  category: string
+  impact: string
+  description: string
+  replies: { id: string; body: string; created_at: string }[]
+}
+
+export const PRIORITY_META: Record<TicketPriority, { label: string; css: string }> = {
+  urgent: { label: 'Tinggi', css: 'rejected' },
+  medium: { label: 'Sedang', css: STATUS_META.waiting.css },
+  low: { label: 'Rendah', css: '' },
+}
+
+export const IMPACT_LABEL: Record<string, string> = {
+  app_unusable: 'Aplikasi tidak bisa dipakai sama sekali',
+  partial_issue: 'Sebagian fitur bermasalah',
+  question_or_suggestion: 'Pertanyaan atau saran',
+}
+
+async function request(url: string, init?: RequestInit) {
+  const response = await fetch(url, init)
+  if (!response.ok) throw new Error(String(response.status))
+  return response
+}
+
+export async function fetchTickets(
+  params: Record<string, string>,
+): Promise<{ items: Ticket[]; next_cursor: string }> {
+  const filled = Object.entries(params).filter(([, value]) => value)
+  return (await request(`/v1/tickets?${new URLSearchParams(filled)}`)).json()
+}
+
+export async function fetchProducts(): Promise<string[]> {
+  return (await (await request('/v1/products')).json()).items
+}
+
+export async function fetchTicket(id: string): Promise<TicketDetail> {
+  return (await request(`/v1/tickets/${id}`)).json()
+}
+
+export async function saveFollowUp(
+  id: string,
+  body: { status: TicketStatus; priority: TicketPriority; reply: string },
+) {
+  await request(`/v1/tickets/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}

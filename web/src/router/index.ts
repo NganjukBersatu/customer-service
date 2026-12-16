@@ -14,6 +14,16 @@ const router = createRouter({
           name: 'cs-dashboard',
           component: () => import('../views/DashboardView.vue'),
         },
+        {
+          path: 'aduan',
+          name: 'cs-aduan',
+          component: () => import('../pages/AduanPage.vue'),
+        },
+        {
+          path: 'aduan/:id',
+          name: 'cs-aduan-detail',
+          component: () => import('../pages/AduanDetailPage.vue'),
+        },
       ],
     },
   ],

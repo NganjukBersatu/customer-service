@@ -14,6 +14,7 @@ import (
 	"github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
 	"github.com/NganjukBersatu/customer-service/backend/internal/httpapi"
+	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -44,10 +45,11 @@ func run(logger *slog.Logger) error {
 	mux := http.NewServeMux()
 	api := httpapi.New(mux)
 	httpapi.RegisterPing(api)
+	ticket.Register(api, ticket.NewService(pool), logger)
 
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,
-		Handler:           httpapi.RequestID(mux),
+		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
