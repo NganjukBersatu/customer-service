@@ -14,6 +14,11 @@ const router = createRouter({
           name: 'cs-dashboard',
           component: () => import('../views/DashboardView.vue'),
         },
+        {
+          path: 'products',
+          name: 'cs-products',
+          component: () => import('../views/ProductsView.vue'),
+        },
       ],
     },
   ],
