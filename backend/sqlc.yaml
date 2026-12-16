@@ -1,0 +1,16 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/ticket/queries
+    gen:
+      go:
+        package: ticketdb
+        out: internal/ticket/ticketdb
+        sql_package: pgx/v5
+        emit_empty_slices: true
+        overrides:
+          - db_type: timestamptz
+            go_type: time.Time
+          - db_type: pg_catalog.timestamptz
+            go_type: time.Time

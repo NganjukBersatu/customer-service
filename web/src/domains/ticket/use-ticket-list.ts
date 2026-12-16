@@ -1,0 +1,58 @@
+import { computed, onMounted, ref, watch } from 'vue'
+import { fetchProducts, fetchTickets, type Ticket } from './ticket-api'
+
+export function useTicketList() {
+  const rows = ref<Ticket[]>([])
+  const products = ref<string[]>([])
+  const state = ref<'loading' | 'ok' | 'failed'>('loading')
+  const query = ref('')
+  const status = ref('')
+  const product = ref('')
+  const cursors = ref([''])
+  const nextCursor = ref('')
+  let latest = 0
+
+  async function load() {
+    const current = ++latest
+    try {
+      const [list, names] = await Promise.all([
+        fetchTickets({
+          search: query.value.trim(),
+          status: status.value,
+          product: product.value,
+          after: cursors.value.at(-1) ?? '',
+        }),
+        fetchProducts(),
+      ])
+      if (current !== latest) return
+      rows.value = list.items
+      nextCursor.value = list.next_cursor
+      products.value = names
+      state.value = 'ok'
+    } catch {
+      if (current === latest) state.value = 'failed'
+    }
+  }
+
+  function next() {
+    cursors.value.push(nextCursor.value)
+    load()
+  }
+
+  function previous() {
+    cursors.value.pop()
+    load()
+  }
+
+  const page = computed(() => cursors.value.length - 1)
+  const hasNext = computed(() => nextCursor.value !== '')
+  const filtering = computed(() => !!(query.value || status.value || product.value))
+
+  watch([query, status, product], () => {
+    cursors.value = ['']
+    load()
+  })
+  onMounted(load)
+
+  return { rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous }
+}
