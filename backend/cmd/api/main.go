@@ -1,29 +1,78 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/NganjukBersatu/customer-service/backend/internal/config"
+	"github.com/NganjukBersatu/customer-service/backend/internal/database"
+	"github.com/NganjukBersatu/customer-service/backend/internal/httpapi"
+	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
 )
+
+const shutdownTimeout = 10 * time.Second
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-
-	addr := os.Getenv("APP_ADDR")
-	if addr == "" {
-		logger.Error("APP_ADDR is required")
-		os.Exit(1)
-	}
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/ping", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
-
-	logger.Info("api started", "addr", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
+	if err := run(logger); err != nil {
 		logger.Error("server stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+func run(logger *slog.Logger) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := database.Open(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	mux := http.NewServeMux()
+	api := httpapi.New(mux)
+	httpapi.RegisterPing(api)
+	ticket.Register(api, ticket.NewService(pool), logger)
+
+	srv := &http.Server{
+		Addr:              cfg.AppAddr,
+		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(mux)),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		logger.Info("api started", "addr", cfg.AppAddr)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("listen: %w", err)
+		}
+		return nil
+	case <-ctx.Done():
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		return fmt.Errorf("shutdown: %w", err)
+	}
+	logger.Info("api stopped")
+	return nil
 }

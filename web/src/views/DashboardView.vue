@@ -22,7 +22,11 @@ const banner = computed(() => {
     }
   }
   if (counts.in_progress > 0) {
-    return { css: 'in-progress', icon: 'loader', text: `${counts.in_progress} aduan sedang diproses.` }
+    return {
+      css: 'in-progress',
+      icon: 'loader',
+      text: `${counts.in_progress} aduan sedang diproses.`,
+    }
   }
   return { css: 'resolved', icon: 'circle-check', text: 'Semua aduan sudah ditangani.' }
 })

@@ -88,7 +88,10 @@ a {
   border: 1px solid var(--action);
   background: var(--surface);
   color: var(--action);
-  font: 500 14px system-ui, 'Segoe UI', sans-serif;
+  font:
+    500 14px system-ui,
+    'Segoe UI',
+    sans-serif;
   cursor: pointer;
   text-decoration: none;
 }

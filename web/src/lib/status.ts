@@ -6,5 +6,5 @@ export const STATUS_META: Record<TicketStatus, { label: string; icon: string; cs
   waiting: { label: 'Menunggu', icon: 'clock', css: 'waiting' },
   in_progress: { label: 'Diproses', icon: 'loader', css: 'in-progress' },
   resolved: { label: 'Selesai', icon: 'circle-check', css: 'resolved' },
-  rejected: { label: 'Ditolak', icon: 'circle-x', css: 'rejected' },
+  rejected: { label: 'Ditolak', icon: 'ban', css: 'rejected' },
 }
