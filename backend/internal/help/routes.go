@@ -57,6 +57,7 @@ type listInput struct {
 	Status string `query:"status"`
 	Q      string `query:"q"`
 	Page   int    `query:"page" default:"1" minimum:"1"`
+	History bool `query:"history"`
 }
 type HelpList struct {
 	Items   []HelpTicket `json:"items"`
@@ -174,7 +175,7 @@ func (h *handler) listTickets(ctx context.Context, in *listInput) (*listOutput, 
 		q = string(r[:100])
 	}
 	items, total, err := h.store.List(ctx, listParams{
-		Code: in.Code, Status: in.Status, Query: q, Page: in.Page, PerPage: perPage,
+		Code: in.Code, Status: in.Status, Query: q, Page: in.Page, PerPage: perPage, History: in.History,
 	})
 	if err != nil {
 		return nil, h.fail(ctx, err)

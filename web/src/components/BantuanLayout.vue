@@ -61,12 +61,15 @@ watch(code, load, { immediate: true })
           <RouterLink :to="{ name: 'bantuan-daftar', params: { code } }">
             <AppIcon name="history" /><span>{{ T.tabList }}</span>
           </RouterLink>
+        <RouterLink :to="{ name: 'bantuan-riwayat', params: { code } }">
+            <AppIcon name="inbox" /><span>{{ T.tabHistory }}</span>
+        </RouterLink>
         </nav>
       </div>
     </header>
 
     <main class="bn-wrap bn-main">
-      <RouterView v-if="state === 'ready'" />
+      <RouterView v-if="state === 'ready'" :key="String(route.name)" />
       <div v-else-if="state === 'loading'" class="banner in-progress" role="status">
         <span class="spin"><AppIcon name="loader" /></span>
         <span>{{ T.loadingProduct }}</span>

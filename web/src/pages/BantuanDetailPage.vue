@@ -23,6 +23,9 @@ const failed = ref('')
 const closing = ref(false)
 const closeError = ref('')
 const dlg = ref<HTMLDialogElement | null>(null)
+const inHistory = computed(
+  () => ticket.value?.status === 'closed' || ticket.value?.status === 'rejected',
+)
 
 const steps = computed(() => {
   const s = ticket.value?.status
@@ -97,8 +100,11 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div>
-    <RouterLink class="bn-back" :to="{ name: 'bantuan-daftar', params: { code: product.code } }">
-      Kembali ke Daftar aduan
+       <RouterLink
+      class="bn-back"
+      :to="{ name: inHistory ? 'bantuan-riwayat' : 'bantuan-daftar', params: { code: product.code } }"
+    >
+      {{ inHistory ? T.backToHistory : T.backToList }}
     </RouterLink>
 
     <div v-if="failed" class="banner rejected" role="alert">

@@ -86,4 +86,12 @@ export const BANTUAN_TEXT = {
   reopenReason: 'Alasan',
   reopenYes: 'Kirim',
   reopening: 'Mengirim...',
+
+  tabHistory: 'Riwayat aduan',
+  historySubtitle: (name: string) => `Aduan ${name} yang sudah selesai atau ditolak.`,
+  emptyActive: (name: string) => `Tidak ada aduan aktif untuk ${name}.`,
+  emptyHistory: (name: string) => `Belum ada riwayat aduan untuk ${name}.`,
+  emptyHistoryHint: 'Aduan yang sudah selesai atau ditolak akan tampil di sini.',
+  backToHistory: 'Kembali ke Riwayat aduan',
+  backToList: 'Kembali ke Daftar aduan',
 }
