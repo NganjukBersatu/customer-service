@@ -179,7 +179,9 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td :data-label="T.colNumber"><span class="tkt">{{ r.t.ticket_number }}</span></td>
                 <td :data-label="T.colTitle">
                   <span class="bn-cell">
-                    {{ r.t.title }}
+                    <RouterLink :to="{ name: 'bantuan-detail', params: { code: product.code, id: r.t.id } }">
+                        {{ r.t.title }}
+                    </RouterLink>
                     <small v-if="r.t.status === 'resolved' && r.t.auto_close_at" class="muted">
                       {{ T.autoClose(formatDate(r.t.auto_close_at)) }}
                     </small>

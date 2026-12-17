@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import { computed, inject, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import AppIcon from '../components/AppIcon.vue'
+import { errorMessage } from '../lib/api'
+import { PRIORITY_META } from '../domains/ticket/ticket-api'
+import {
+  closeTicket,
+  fetchHelpTicket,
+  formatDate,
+  helpProductKey,
+  statusView,
+  type HelpTicketDetail,
+} from '../domains/bantuan/bantuan-api'
+import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
+
+const product = inject(helpProductKey)!
+const route = useRoute()
+
+const ticket = ref<HelpTicketDetail | null>(null)
+const failed = ref('')
+const closing = ref(false)
+const closeError = ref('')
+const dlg = ref<HTMLDialogElement | null>(null)
+
+const steps = computed(() => {
+  const s = ticket.value?.status
+  const list =
+    s === 'rejected'
+      ? [
+          { key: 'waiting', label: 'Menunggu' },
+          { key: 'rejected', label: 'Ditolak' },
+        ]
+      : [
+          { key: 'waiting', label: 'Menunggu' },
+          { key: 'in_progress', label: 'Diproses' },
+          { key: 'resolved', label: 'Selesai' },
+          { key: 'closed', label: 'Ditutup' },
+        ]
+  const now = list.findIndex((x) => x.key === s)
+  return list.map((x, i) => ({ ...x, done: i <= now, current: i === now }))
+})
+
+async function load() {
+  failed.value = ''
+  ticket.value = null
+  try {
+    ticket.value = await fetchHelpTicket(product.value.code, String(route.params.id))
+  } catch (e) {
+    failed.value = errorMessage(e)
+  }
+}
+
+async function confirmClose() {
+  if (!ticket.value || closing.value) return
+  closing.value = true
+  closeError.value = ''
+  try {
+    await closeTicket(product.value.code, ticket.value.id)
+    dlg.value?.close()
+    await load()
+  } catch (e) {
+    closeError.value = errorMessage(e)
+  } finally {
+    closing.value = false
+  }
+}
+
+watch(() => route.params.id, load, { immediate: true })
+</script>
+
+<template>
+  <div>
+    <RouterLink class="bn-back" :to="{ name: 'bantuan-daftar', params: { code: product.code } }">
+      Kembali ke Daftar aduan
+    </RouterLink>
+
+    <div v-if="failed" class="banner rejected" role="alert">
+      <AppIcon name="circle-alert" />
+      <span>{{ failed }}</span>
+      <button type="button" class="btn" @click="load">{{ T.retry }}</button>
+    </div>
+
+    <p v-else-if="!ticket" class="muted" role="status">Memuat aduan...</p>
+
+    <article v-else class="card bn-detail">
+      <span class="tkt muted">{{ ticket.ticket_number }}</span>
+      <h1>{{ ticket.title }}</h1>
+      <div class="bn-btns">
+        <span class="st" :class="statusView(ticket).css">
+          <AppIcon :name="statusView(ticket).icon" />{{ statusView(ticket).label }}
+        </span>
+        <span class="st" :class="PRIORITY_META[ticket.priority].css">
+          {{ PRIORITY_META[ticket.priority].label }}
+        </span>
+        <span class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</span>
+      </div>
+
+      <ol class="bn-steps">
+        <li
+          v-for="s in steps"
+          :key="s.key"
+          :class="{ done: s.done }"
+          :aria-current="s.current ? 'step' : undefined"
+        >
+          {{ s.label }}
+        </li>
+      </ol>
+
+      <h2>Isi aduan</h2>
+      <p class="bn-text">{{ ticket.description }}</p>
+
+      <h2>Tanggapan tim</h2>
+      <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
+      <div v-for="r in ticket.replies" :key="r.id" class="bn-reply">
+        <small class="muted">
+          {{ r.author === 'cs' ? 'Tim CS' : 'Anda' }}, {{ formatDate(r.created_at) }}
+        </small>
+        <p class="bn-text">{{ r.body }}</p>
+      </div>
+
+      <button
+        v-if="ticket.status === 'resolved'"
+        type="button"
+        class="btn primary"
+        @click="dlg?.showModal()"
+      >
+        {{ T.finish }}
+      </button>
+    </article>
+
+    <dialog ref="dlg" aria-labelledby="bn-detail-close">
+      <h2 id="bn-detail-close">{{ T.closeTitle }}</h2>
+      <p class="muted">{{ T.closeWarning }}</p>
+      <p v-if="closeError" class="err" role="alert">{{ closeError }}</p>
+      <div class="bn-actions">
+        <button type="button" class="btn" @click="dlg?.close()">{{ T.cancel }}</button>
+        <button type="button" class="btn primary" :disabled="closing" @click="confirmClose">
+          {{ closing ? T.closing : T.closeYes }}
+        </button>
+      </div>
+    </dialog>
+  </div>
+</template>

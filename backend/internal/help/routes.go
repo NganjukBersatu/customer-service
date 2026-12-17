@@ -106,6 +106,11 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 	}, h.listTickets)
 
 	huma.Register(api, huma.Operation{
+		OperationID: "help-get-ticket", Method: http.MethodGet, Path: "/v1/help/{code}/tickets/{id}",
+		Summary: "Detail satu aduan", Tags: tags,
+	}, h.getTicket)
+
+	huma.Register(api, huma.Operation{
 		OperationID: "help-close-ticket", Method: http.MethodPost, Path: "/v1/help/{code}/tickets/{id}/close",
 		Summary: "Klien menyelesaikan aduan", Tags: tags,
 	}, h.closeTicket)

@@ -1,6 +1,7 @@
 /* Halaman Bantuan klien. Semua aturan diawali .bantuan agar tidak memengaruhi halaman CS. */
 .bantuan svg { width: 16px; height: 16px; flex: none; }
-.bantuan .bn-wrap { max-width: 800px; margin: 0 auto; padding: 0 16px; }
+.bantuan .bn-wrap { max-width: 1355px; margin: 0 auto; padding: 0 41px; }
+@media (max-width: 760px) { .bantuan .bn-wrap { padding: 0 16px; } }
 .bantuan .bn-main { padding-top: 24px; padding-bottom: 48px; }
 
 /* kepala dan tab */
@@ -98,3 +99,15 @@
 .bantuan dialog p { margin: 0 0 8px; }
 .bantuan .bn-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 .bantuan .bn-actions .btn { width: 100%; }
+
+
+/* detail aduan */
+.bantuan .bn-back { display: inline-block; margin-bottom: 16px; }
+.bantuan .bn-detail h2 { font-size: 16px; margin: 24px 0 8px; }
+.bantuan .bn-detail h1 { margin: 4px 0 8px; overflow-wrap: anywhere; }
+.bantuan .bn-steps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; list-style: none; margin: 20px 0 0; padding: 0; }
+.bantuan .bn-steps li { border-top: 3px solid var(--line); padding-top: 8px; color: var(--muted); }
+.bantuan .bn-steps li.done { border-top-color: var(--action); color: var(--text); }
+.bantuan .bn-steps li[aria-current='step'] { font-weight: 600; }
+.bantuan .bn-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.bantuan .bn-reply { border-left: 4px solid var(--action); padding: 4px 12px; margin-bottom: 12px; }

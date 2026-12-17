@@ -122,3 +122,19 @@ export function fetchHelpTickets(
 export function closeTicket(code: string, id: string): Promise<HelpTicket> {
   return api<HelpTicket>('POST', `${base(code)}/tickets/${id}/close`)
 }
+
+export interface HelpReply {
+  id: string
+  author: 'cs' | 'client'
+  body: string
+  created_at: string
+}
+
+export interface HelpTicketDetail extends HelpTicket {
+  description: string
+  replies: HelpReply[]
+}
+
+export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {
+  return api<HelpTicketDetail>('GET', `${base(code)}/tickets/${id}`)
+}

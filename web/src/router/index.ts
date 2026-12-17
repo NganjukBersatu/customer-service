@@ -53,6 +53,11 @@ const router = createRouter({
           name: 'bantuan-daftar',
           component: () => import('../pages/BantuanDaftarPage.vue'),
         },
+        {
+          path: 'daftar/:id',
+          name: 'bantuan-detail',
+          component: () => import('../pages/BantuanDetailPage.vue'),
+        },
       ],
     },
   ],
