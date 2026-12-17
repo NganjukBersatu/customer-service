@@ -21,6 +21,16 @@ type Attachment struct {
 	DeletedAt   pgtype.Timestamptz
 }
 
+type Notification struct {
+	ID           pgtype.UUID
+	TicketID     pgtype.UUID
+	TicketNumber string
+	ProductName  string
+	Priority     string
+	ReadAt       pgtype.Timestamptz
+	CreatedAt    time.Time
+}
+
 type Product struct {
 	ID        pgtype.UUID
 	Code      string

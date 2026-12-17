@@ -22,6 +22,10 @@ import {
   Plus,
   Unlink,
   History,
+  Bell,
+  Mail,
+  MailOpen,
+  CheckCheck,
 } from '@lucide/vue'
 
 const props = defineProps<{ name: string }>()
@@ -48,6 +52,11 @@ const ICONS: Record<string, Component> = {
   plus: Plus,
   unlink: Unlink,
   history: History,
+  bell: Bell,
+  mail: Mail,
+  'mail-open': MailOpen,
+  'check-check': CheckCheck,
+
 }
 
 const icon = computed(() => ICONS[props.name])

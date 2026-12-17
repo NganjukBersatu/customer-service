@@ -35,6 +35,7 @@ const router = createRouter({
           component: () => import('../pages/AduanDetailPage.vue'),
         },
         { path: 'riwayat', name: 'cs-riwayat', component: () => import('../pages/RiwayatPage.vue') },
+        { path: 'notifikasi', name: 'cs-notifikasi', component: () => import('../pages/NotifikasiPage.vue') },
       ],
     },
   ],
