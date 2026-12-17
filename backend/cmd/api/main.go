@@ -13,11 +13,11 @@ import (
 
 	"github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
+	"github.com/NganjukBersatu/customer-service/backend/internal/help"
 	"github.com/NganjukBersatu/customer-service/backend/internal/httpapi"
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification"
 	"github.com/NganjukBersatu/customer-service/backend/internal/product"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
-	"github.com/NganjukBersatu/customer-service/backend/internal/help"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -53,7 +53,15 @@ func run(logger *slog.Logger) error {
 	tickets := ticket.NewService(pool)
 	go tickets.RunAutoClose(ctx, logger)
 	ticket.Register(api, tickets, logger)
-	notification.Register(api, notification.NewService(pool), logger)
+	notifications := notification.NewService(pool)
+	keys := notification.PushKeys{
+		Public:  cfg.VAPIDPublicKey,
+		Private: cfg.VAPIDPrivateKey,
+		Subject: cfg.VAPIDSubject,
+	}
+	notification.Register(api, notifications, logger)
+	notification.RegisterPush(api, notifications, keys, logger)
+	go notifications.RunPush(ctx, keys, logger)
 	product.Register(api, product.NewStore(pool))
 	help.Register(api, help.NewStore(pool), logger)
 

@@ -29,6 +29,7 @@ type Notification struct {
 	Priority     string
 	ReadAt       pgtype.Timestamptz
 	CreatedAt    time.Time
+	PushedAt     pgtype.Timestamptz
 }
 
 type Product struct {
@@ -60,6 +61,7 @@ type Reply struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt pgtype.Timestamptz
+	Author    string
 }
 
 type Session struct {
@@ -73,35 +75,29 @@ type Session struct {
 }
 
 type Ticket struct {
-	ID                  pgtype.UUID
-	TicketNumber        string
-	CheckCodeHash       string
-	IdempotencyKey      string
-	ProductID           pgtype.UUID
-	RelatedTicketID     pgtype.UUID
-	ReporterName        string
-	ReporterContact     string
-	ReporterUnit        string
-	Category            string
-	Impact              string
-	Description         string
-	Status              string
-	Priority            string
-	PriorityRank        pgtype.Int2
-	PriorityCorrectedAt pgtype.Timestamptz
-	RejectedReason      pgtype.Text
-	RespondBy           time.Time
-	ResolveBy           time.Time
-	RespondRemindedAt   pgtype.Timestamptz
-	ResolveRemindedAt   pgtype.Timestamptz
-	FirstOpenedAt       pgtype.Timestamptz
-	StartedAt           pgtype.Timestamptz
-	ClosedAt            pgtype.Timestamptz
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	DeletedAt           pgtype.Timestamptz
-	Title               string
-	ResolvedAt          pgtype.Timestamptz
+	ID                pgtype.UUID
+	TicketNumber      string
+	IdempotencyKey    string
+	ProductID         pgtype.UUID
+	RelatedTicketID   pgtype.UUID
+	Category          string
+	Description       string
+	Status            string
+	Priority          string
+	PriorityRank      pgtype.Int2
+	RejectedReason    pgtype.Text
+	RespondBy         pgtype.Timestamptz
+	ResolveBy         pgtype.Timestamptz
+	RespondRemindedAt pgtype.Timestamptz
+	ResolveRemindedAt pgtype.Timestamptz
+	FirstOpenedAt     pgtype.Timestamptz
+	StartedAt         pgtype.Timestamptz
+	ClosedAt          pgtype.Timestamptz
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	DeletedAt         pgtype.Timestamptz
+	Title             string
+	ResolvedAt        pgtype.Timestamptz
 }
 
 type User struct {

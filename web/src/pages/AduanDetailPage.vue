@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDate } from '../foundation/format-date'
 import { STATUS_META } from '../lib/status'
-import { fetchTicket, IMPACT_LABEL, PRIORITY_META, type TicketDetail } from '../domains/ticket/ticket-api'
+import { fetchTicket, PRIORITY_META, type TicketDetail } from '../domains/ticket/ticket-api'
 import TicketFollowUp from '../domains/ticket/TicketFollowUp.vue'
 
 const route = useRoute()
@@ -53,7 +53,6 @@ onMounted(load)
         {{ ticket.product_name }}, {{ ticket.category }}, prioritas
         {{ PRIORITY_META[ticket.priority].label.toLowerCase() }}, {{ formatDate(ticket.created_at) }}
       </p>
-      <p class="muted">Dampak menurut pelapor: {{ IMPACT_LABEL[ticket.impact] }}</p>
 
       <ol class="steps">
         <li v-for="s in steps" :key="s.label" :class="{ current: s.current, done: s.done }">
