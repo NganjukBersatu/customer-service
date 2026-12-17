@@ -45,7 +45,6 @@ type HelpTicket struct {
 	Category    string     `json:"category"`
 	Priority    string     `json:"priority"`
 	Status      string     `json:"status"`
-	CloseReason *string    `json:"close_reason,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
 	FixedAt     *time.Time `json:"fixed_at,omitempty"`
 	AutoCloseAt *time.Time `json:"auto_close_at,omitempty"`
@@ -66,16 +65,16 @@ type listParams struct {
 }
 
 const ticketColumns = `t.id::text, t.ticket_number, t.title, t.category, t.priority,
-	t.status, t.close_reason, t.created_at, t.fixed_at`
+		t.status, t.created_at, t.resolved_at`
 
 func scanTicket(row pgx.Row) (HelpTicket, error) {
 	var t HelpTicket
 	err := row.Scan(&t.ID, &t.Number, &t.Title, &t.Category, &t.Priority,
-		&t.Status, &t.CloseReason, &t.CreatedAt, &t.FixedAt)
+		&t.Status, &t.CreatedAt, &t.FixedAt)
 	if err != nil {
 		return HelpTicket{}, err
 	}
-	if t.Status == "fixed" && t.FixedAt != nil {
+	if t.Status == "resolved" && t.FixedAt != nil {
 		at := t.FixedAt.Add(autoCloseAfter)
 		t.AutoCloseAt = &at
 	}
@@ -167,10 +166,10 @@ func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, erro
 func (s *Store) Close(ctx context.Context, code, id string) (HelpTicket, error) {
 	t, err := scanTicket(s.db.QueryRow(ctx,
 		`UPDATE tickets t
-		 SET status = 'closed', close_reason = 'by_client', closed_at = now(), updated_at = now()
+		 SET status = 'closed', closed_at = now(), updated_at = now()
 		 FROM products p
 		 WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
-		   AND t.status = 'fixed' AND t.deleted_at IS NULL
+		   	 AND t.status = 'resolved' AND t.deleted_at IS NULL
 		 RETURNING `+ticketColumns, id, code))
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return t, err
@@ -187,7 +186,7 @@ func (s *Store) Close(ctx context.Context, code, id string) (HelpTicket, error) 
 		return HelpTicket{}, errTicketNotFound
 	case err != nil:
 		return HelpTicket{}, err
-	case status == "closed":
+	case status == "closed" || status == "rejected":
 		return HelpTicket{}, errTicketClosed
 	default:
 		return HelpTicket{}, errTicketNotFixed
@@ -198,7 +197,7 @@ const insertAttachment = `
 INSERT INTO attachments (ticket_id, storage_key, content_type, size_bytes)
 SELECT t.id, $3::text, $4::text, $5::integer
 FROM tickets t JOIN products p ON p.id = t.product_id
-WHERE t.id = $1::uuid AND p.code = $2 AND t.status <> 'closed' AND t.deleted_at IS NULL
+WHERE t.id = $1::uuid AND p.code = $2 AND t.status NOT IN ('closed', 'rejected') AND t.deleted_at IS NULL
   AND (SELECT count(*) FROM attachments a
        WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) < $6::bigint
 RETURNING id::text`
@@ -226,8 +225,8 @@ func (s *Store) AddAttachment(ctx context.Context, code, id, key, contentType st
 		return "", errTicketNotFound
 	case err != nil:
 		return "", err
-	case status == "closed":
-		return "", errTicketClosed
+	case status == "closed" || status == "rejected":
+	    return "", errTicketClosed
 	default:
 		return "", errTooManyFiles
 	}

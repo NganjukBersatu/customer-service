@@ -180,7 +180,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td :data-label="T.colTitle">
                   <span class="bn-cell">
                     {{ r.t.title }}
-                    <small v-if="r.t.status === 'fixed' && r.t.auto_close_at" class="muted">
+                    <small v-if="r.t.status === 'resolved' && r.t.auto_close_at" class="muted">
                       {{ T.autoClose(formatDate(r.t.auto_close_at)) }}
                     </small>
                   </span>
@@ -193,7 +193,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 </td>
                 <td :data-label="T.colDate">{{ formatDate(r.t.created_at) }}</td>
                 <td :data-label="T.colAction">
-                  <button v-if="r.t.status === 'fixed'" type="button" class="btn primary" @click="askClose(r.t)">
+                  <button v-if="r.t.status === 'resolved'" type="button" class="btn primary" @click="askClose(r.t)">
                     {{ T.finish }}
                   </button>
                 </td>

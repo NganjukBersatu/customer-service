@@ -3,8 +3,7 @@ import { api } from '../../lib/api'
 import type { TicketPriority } from '../ticket/ticket-api'
 
 export type { TicketPriority }
-export type ClientStatus = 'waiting' | 'in_progress' | 'fixed' | 'closed'
-export type CloseReason = 'by_client' | 'auto' | 'rejected'
+export type ClientStatus = 'waiting' | 'in_progress' | 'resolved' | 'rejected' | 'closed'
 
 export interface HelpProduct {
   code: string
@@ -18,7 +17,6 @@ export interface HelpTicket {
   category: string
   priority: TicketPriority
   status: ClientStatus
-  close_reason?: CloseReason
   created_at: string
   fixed_at?: string
   auto_close_at?: string
@@ -57,26 +55,26 @@ export const STATUS_FILTERS = [
   { value: '', label: 'Semua status' },
   { value: 'waiting', label: 'Menunggu' },
   { value: 'in_progress', label: 'Diproses' },
-  { value: 'fixed', label: 'Menunggu konfirmasi Anda' },
-  { value: 'closed', label: 'Ditutup' },
+  { value: 'resolved', label: 'Menunggu konfirmasi Anda' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'closed', label: 'Selesai' },
 ]
 
-// Tampilan status untuk klien. Aduan closed dibedakan menurut alasan penutupannya.
-export function statusView(t: Pick<HelpTicket, 'status' | 'close_reason'>) {
+export function statusView(t: Pick<HelpTicket, 'status'>) {
   switch (t.status) {
     case 'waiting':
       return { label: 'Menunggu', icon: 'clock', css: 'waiting' }
     case 'in_progress':
       return { label: 'Diproses', icon: 'loader', css: 'in-progress' }
-    case 'fixed':
+    case 'resolved':
       return { label: 'Menunggu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
+    case 'rejected':
+      return { label: 'Ditolak', icon: 'ban', css: 'rejected' }
     default:
-      if (t.close_reason === 'rejected') return { label: 'Ditolak', icon: 'ban', css: 'rejected' }
-      if (t.close_reason === 'auto')
-        return { label: 'Ditutup otomatis', icon: 'circle-check', css: 'resolved' }
       return { label: 'Selesai', icon: 'circle-check', css: 'resolved' }
   }
 }
+
 
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('id-ID', {
