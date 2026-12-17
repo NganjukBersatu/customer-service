@@ -29,6 +29,12 @@ const router = createRouter({
           name: 'cs-aduan-detail',
           component: () => import('../pages/AduanDetailPage.vue'),
         },
+                {
+          path: 'aduan/:id',
+          name: 'cs-aduan-detail',
+          component: () => import('../pages/AduanDetailPage.vue'),
+        },
+        { path: 'riwayat', name: 'cs-riwayat', component: () => import('../pages/RiwayatPage.vue') },
       ],
     },
   ],

@@ -45,7 +45,7 @@ export async function fetchTickets(
 }
 
 export async function fetchProducts(): Promise<string[]> {
-  return (await (await request('/v1/products')).json()).items
+  return (await (await request('/v1/products/names')).json()).items
 }
 
 export async function fetchTicket(id: string): Promise<TicketDetail> {
@@ -54,7 +54,7 @@ export async function fetchTicket(id: string): Promise<TicketDetail> {
 
 export async function saveFollowUp(
   id: string,
-  body: { status: TicketStatus; priority: TicketPriority; reply: string },
+  body: { status: TicketStatus; reply: string },
 ) {
   await request(`/v1/tickets/${id}`, {
     method: 'PATCH',

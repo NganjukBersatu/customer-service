@@ -48,7 +48,9 @@ func run(logger *slog.Logger) error {
 	mux := http.NewServeMux()
 	api := httpapi.New(mux)
 	httpapi.RegisterPing(api)
-	ticket.Register(api, ticket.NewService(pool), logger)
+	tickets := ticket.NewService(pool)
+	go tickets.RunAutoClose(ctx, logger)
+	ticket.Register(api, tickets, logger)
 	product.Register(api, product.NewStore(pool))
 
 	srv := &http.Server{

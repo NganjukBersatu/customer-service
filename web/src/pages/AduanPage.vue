@@ -31,6 +31,7 @@ const { rows, products, state, query, status, product, page, hasNext, filtering,
         v-model:status="status"
         v-model:product="product"
         :products="products"
+        :statuses="['waiting', 'in_progress', 'resolved']"
       />
       <p v-if="!rows.length" role="status">{{ text.noMatch }}</p>
       <TicketTable v-else :tickets="rows" />

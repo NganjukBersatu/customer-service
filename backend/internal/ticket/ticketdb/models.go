@@ -28,6 +28,7 @@ type Product struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt pgtype.Timestamptz
+	IsActive  bool
 }
 
 type PushSubscription struct {
@@ -90,6 +91,7 @@ type Ticket struct {
 	UpdatedAt           time.Time
 	DeletedAt           pgtype.Timestamptz
 	Title               string
+	ResolvedAt          pgtype.Timestamptz
 }
 
 type User struct {

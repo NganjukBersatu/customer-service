@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchProducts, fetchTickets, type Ticket } from './ticket-api'
 
-export function useTicketList() {
+export function useTicketList(history = false) {
   const rows = ref<Ticket[]>([])
   const products = ref<string[]>([])
   const state = ref<'loading' | 'ok' | 'failed'>('loading')
@@ -17,6 +17,7 @@ export function useTicketList() {
     try {
       const [list, names] = await Promise.all([
         fetchTickets({
+          history: history ? 'true' : '',
           search: query.value.trim(),
           status: status.value,
           product: product.value,

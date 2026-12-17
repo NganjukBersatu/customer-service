@@ -4,6 +4,7 @@ SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.deleted_at IS NULL
+  AND (t.status IN ('closed', 'rejected')) = sqlc.arg(history)::bool
   AND (sqlc.arg(status)::text = '' OR t.status = sqlc.arg(status)::text)
   AND (sqlc.arg(product)::text = '' OR p.name = sqlc.arg(product)::text)
   AND (sqlc.arg(search)::text = ''
@@ -34,13 +35,12 @@ ORDER BY created_at, id;
 -- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = sqlc.arg(status)::text,
-  priority = sqlc.arg(priority)::text,
-  priority_corrected_at = CASE WHEN priority <> sqlc.arg(priority)::text THEN now() ELSE priority_corrected_at END,
   rejected_reason = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN left(sqlc.arg(reply)::text, 1000) END,
   started_at = CASE WHEN sqlc.arg(status)::text = 'in_progress' THEN COALESCE(started_at, now()) ELSE started_at END,
-  closed_at = CASE WHEN sqlc.arg(status)::text IN ('resolved', 'rejected') THEN now() END,
+  resolved_at = CASE WHEN sqlc.arg(status)::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
+  closed_at = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = sqlc.arg(id)::text::uuid AND deleted_at IS NULL;
+WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL;
 
 -- name: CreateReply :execrows
 INSERT INTO replies (ticket_id, user_id, body)
@@ -48,4 +48,15 @@ SELECT sqlc.arg(ticket_id)::text::uuid, u.id, sqlc.arg(body)::text
 FROM users u
 WHERE u.deleted_at IS NULL
 ORDER BY u.created_at, u.id
+LIMIT 1;
+
+-- name: CloseDueTickets :execrows
+UPDATE tickets SET status = 'closed', closed_at = now(), updated_at = now()
+WHERE status = 'resolved' AND deleted_at IS NULL AND resolved_at <= now() - interval '72 hours';
+
+-- name: SecondsToNextClose :one
+SELECT GREATEST(EXTRACT(EPOCH FROM (resolved_at + interval '72 hours' - now())), 1)::float8 AS seconds
+FROM tickets
+WHERE status = 'resolved' AND deleted_at IS NULL AND resolved_at IS NOT NULL
+ORDER BY resolved_at
 LIMIT 1;
