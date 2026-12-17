@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDateTime } from '../foundation/format-date'
+import PushButton from '../domains/notification/PushButton.vue'
 import {
   fetchNotifications,
   markAllRead,
@@ -60,6 +61,7 @@ onMounted(() => load())
       <AppIcon name="check-check" />Tandai semua dibaca
     </button>
   </div>
+<PushButton />
 
   <p v-if="failed" class="rejected" role="alert">Notifikasi tidak dapat dimuat atau disimpan.</p>
   <p v-if="loading" role="status">Memuat notifikasi…</p>

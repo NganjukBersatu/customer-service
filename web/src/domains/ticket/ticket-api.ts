@@ -14,7 +14,6 @@ export interface Ticket {
 
 export interface TicketDetail extends Ticket {
   category: string
-  impact: string
   description: string
   replies: { id: string; body: string; created_at: string }[]
 }
@@ -23,12 +22,6 @@ export const PRIORITY_META: Record<TicketPriority, { label: string; css: string 
   urgent: { label: 'Tinggi', css: 'rejected' },
   medium: { label: 'Sedang', css: STATUS_META.waiting.css },
   low: { label: 'Rendah', css: '' },
-}
-
-export const IMPACT_LABEL: Record<string, string> = {
-  app_unusable: 'Aplikasi tidak bisa dipakai sama sekali',
-  partial_issue: 'Sebagian fitur bermasalah',
-  question_or_suggestion: 'Pertanyaan atau saran',
 }
 
 async function request(url: string, init?: RequestInit) {

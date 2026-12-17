@@ -10,6 +10,44 @@ import (
 	"time"
 )
 
+const claimUnpushed = `-- name: ClaimUnpushed :many
+UPDATE notifications SET pushed_at = now()
+WHERE pushed_at IS NULL
+RETURNING ticket_id::text AS ticket_id, ticket_number, product_name, priority
+`
+
+type ClaimUnpushedRow struct {
+	TicketID     string
+	TicketNumber string
+	ProductName  string
+	Priority     string
+}
+
+func (q *Queries) ClaimUnpushed(ctx context.Context) ([]ClaimUnpushedRow, error) {
+	rows, err := q.db.Query(ctx, claimUnpushed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimUnpushedRow{}
+	for rows.Next() {
+		var i ClaimUnpushedRow
+		if err := rows.Scan(
+			&i.TicketID,
+			&i.TicketNumber,
+			&i.ProductName,
+			&i.Priority,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countUnread = `-- name: CountUnread :one
 SELECT count(*) FROM notifications WHERE read_at IS NULL
 `
@@ -19,6 +57,15 @@ func (q *Queries) CountUnread(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const deleteSubscription = `-- name: DeleteSubscription :exec
+DELETE FROM push_subscriptions WHERE endpoint = $1::text
+`
+
+func (q *Queries) DeleteSubscription(ctx context.Context, endpoint string) error {
+	_, err := q.db.Exec(ctx, deleteSubscription, endpoint)
+	return err
 }
 
 const list = `-- name: List :many
@@ -68,6 +115,36 @@ func (q *Queries) List(ctx context.Context, after string) ([]ListRow, error) {
 	return items, nil
 }
 
+const listSubscriptions = `-- name: ListSubscriptions :many
+SELECT endpoint, p256dh_key, auth_key FROM push_subscriptions
+`
+
+type ListSubscriptionsRow struct {
+	Endpoint  string
+	P256dhKey string
+	AuthKey   string
+}
+
+func (q *Queries) ListSubscriptions(ctx context.Context) ([]ListSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, listSubscriptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSubscriptionsRow{}
+	for rows.Next() {
+		var i ListSubscriptionsRow
+		if err := rows.Scan(&i.Endpoint, &i.P256dhKey, &i.AuthKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markAllRead = `-- name: MarkAllRead :exec
 UPDATE notifications SET read_at = now() WHERE read_at IS NULL
 `
@@ -84,4 +161,29 @@ UPDATE notifications SET read_at = now() WHERE id = $1::text::uuid AND read_at I
 func (q *Queries) MarkRead(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, markRead, id)
 	return err
+}
+
+const saveSubscription = `-- name: SaveSubscription :execrows
+INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
+SELECT u.id, $1::text, $2::text, $3::text
+FROM users u
+WHERE u.deleted_at IS NULL
+ORDER BY u.created_at, u.id
+LIMIT 1
+ON CONFLICT (endpoint) DO UPDATE
+SET p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
+`
+
+type SaveSubscriptionParams struct {
+	Endpoint  string
+	P256dhKey string
+	AuthKey   string
+}
+
+func (q *Queries) SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, saveSubscription, arg.Endpoint, arg.P256dhKey, arg.AuthKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
