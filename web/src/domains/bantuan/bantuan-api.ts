@@ -1,0 +1,124 @@
+import type { InjectionKey, Ref } from 'vue'
+import { api } from '../../lib/api'
+import type { TicketPriority } from '../ticket/ticket-api'
+
+export type { TicketPriority }
+export type ClientStatus = 'waiting' | 'in_progress' | 'resolved' | 'rejected' | 'closed'
+
+export interface HelpProduct {
+  code: string
+  name: string
+}
+
+export interface HelpTicket {
+  id: string
+  ticket_number: string
+  title: string
+  category: string
+  priority: TicketPriority
+  status: ClientStatus
+  created_at: string
+  fixed_at?: string
+  auto_close_at?: string
+}
+
+export interface HelpTicketPage {
+  items: HelpTicket[]
+  total: number
+  page: number
+  per_page: number
+}
+
+export interface NewTicketBody {
+  category: string
+  title: string
+  description: string
+  priority: TicketPriority
+}
+
+export const helpProductKey: InjectionKey<Ref<HelpProduct>> = Symbol('help-product')
+
+export const TITLE_MAX = 80
+export const DESC_MAX = 1000
+export const MAX_FILES = 5
+export const MAX_BYTES = 10 * 1024 * 1024
+
+export const CATEGORIES = ['Bug', 'Tampilan', 'Fitur', 'Akses', 'Lainnya'] as const
+
+export const PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
+  { value: 'urgent', label: 'Tinggi', hint: 'Tidak bisa bekerja sama sekali.' },
+  { value: 'medium', label: 'Sedang', hint: 'Terganggu, tetapi masih ada jalan lain.' },
+  { value: 'low', label: 'Rendah', hint: 'Hanya tampilan atau saran.' },
+]
+
+export const STATUS_FILTERS = [
+  { value: '', label: 'Semua status' },
+  { value: 'waiting', label: 'Menunggu' },
+  { value: 'in_progress', label: 'Diproses' },
+  { value: 'resolved', label: 'Menunggu konfirmasi Anda' },
+  { value: 'rejected', label: 'Ditolak' },
+  { value: 'closed', label: 'Selesai' },
+]
+
+export function statusView(t: Pick<HelpTicket, 'status'>) {
+  switch (t.status) {
+    case 'waiting':
+      return { label: 'Menunggu', icon: 'clock', css: 'waiting' }
+    case 'in_progress':
+      return { label: 'Diproses', icon: 'loader', css: 'in-progress' }
+    case 'resolved':
+      return { label: 'Menunggu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
+    case 'rejected':
+      return { label: 'Ditolak', icon: 'ban', css: 'rejected' }
+    default:
+      return { label: 'Selesai', icon: 'circle-check', css: 'resolved' }
+  }
+}
+
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  })
+}
+
+// Kunci unik per pengiriman form, supaya klik ganda atau kirim ulang tidak membuat aduan dobel.
+export function newKey(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+const base = (code: string) => `/v1/help/${encodeURIComponent(code)}`
+
+export function fetchHelpProduct(code: string): Promise<HelpProduct> {
+  return api<HelpProduct>('GET', base(code))
+}
+
+export function createTicket(code: string, key: string, body: NewTicketBody) {
+  return api<{ id: string; ticket_number: string }>('POST', `${base(code)}/tickets`, body, {
+    'Idempotency-Key': key,
+  })
+}
+
+export function uploadAttachment(code: string, ticketId: string, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return api<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments`, form)
+}
+
+export function fetchHelpTickets(
+  code: string,
+  params: { status: string; q: string; page: number },
+): Promise<HelpTicketPage> {
+  const qs = new URLSearchParams({ page: String(params.page) })
+  if (params.status) qs.set('status', params.status)
+  if (params.q) qs.set('q', params.q)
+  return api<HelpTicketPage>('GET', `${base(code)}/tickets?${qs}`)
+}
+
+export function closeTicket(code: string, id: string): Promise<HelpTicket> {
+  return api<HelpTicket>('POST', `${base(code)}/tickets/${id}/close`)
+}

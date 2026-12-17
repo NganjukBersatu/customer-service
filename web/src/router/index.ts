@@ -38,6 +38,23 @@ const router = createRouter({
         { path: 'notifikasi', name: 'cs-notifikasi', component: () => import('../pages/NotifikasiPage.vue') },
       ],
     },
+    {
+      path: '/bantuan/:code',
+      component: () => import('../components/BantuanLayout.vue'),
+      children: [
+        { path: '', redirect: (to) => `/bantuan/${String(to.params.code)}/buat` },
+        {
+          path: 'buat',
+          name: 'bantuan-buat',
+          component: () => import('../pages/BantuanBuatPage.vue'),
+        },
+        {
+          path: 'daftar',
+          name: 'bantuan-daftar',
+          component: () => import('../pages/BantuanDaftarPage.vue'),
+        },
+      ],
+    },
   ],
 })
 

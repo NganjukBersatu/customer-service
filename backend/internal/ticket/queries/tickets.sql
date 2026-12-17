@@ -18,7 +18,7 @@ LIMIT sqlc.arg(page_limit)::int;
 
 -- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at, t.category, t.impact, t.description
+       t.priority, t.status, t.created_at, t.category, t.description
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
