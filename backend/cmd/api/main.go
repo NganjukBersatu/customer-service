@@ -14,6 +14,7 @@ import (
 	"github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
 	"github.com/NganjukBersatu/customer-service/backend/internal/httpapi"
+	"github.com/NganjukBersatu/customer-service/backend/internal/notification"
 	"github.com/NganjukBersatu/customer-service/backend/internal/product"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
 )
@@ -48,7 +49,10 @@ func run(logger *slog.Logger) error {
 	mux := http.NewServeMux()
 	api := httpapi.New(mux)
 	httpapi.RegisterPing(api)
-	ticket.Register(api, ticket.NewService(pool), logger)
+	tickets := ticket.NewService(pool)
+	go tickets.RunAutoClose(ctx, logger)
+	ticket.Register(api, tickets, logger)
+	notification.Register(api, notification.NewService(pool), logger)
 	product.Register(api, product.NewStore(pool))
 
 	srv := &http.Server{

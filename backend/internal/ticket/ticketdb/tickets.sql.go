@@ -10,6 +10,19 @@ import (
 	"time"
 )
 
+const closeDueTickets = `-- name: CloseDueTickets :execrows
+UPDATE tickets SET status = 'closed', closed_at = now(), updated_at = now()
+WHERE status = 'resolved' AND deleted_at IS NULL AND resolved_at <= now() - interval '72 hours'
+`
+
+func (q *Queries) CloseDueTickets(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, closeDueTickets)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createReply = `-- name: CreateReply :execrows
 INSERT INTO replies (ticket_id, user_id, body)
 SELECT $1::text::uuid, u.id, $2::text
@@ -134,19 +147,21 @@ SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.deleted_at IS NULL
-  AND ($1::text = '' OR t.status = $1::text)
-  AND ($2::text = '' OR p.name = $2::text)
-  AND ($3::text = ''
-       OR strpos(lower(t.ticket_number || ' ' || t.title), lower($3::text)) > 0)
-  AND ($4::text = '' OR EXISTS (
+  AND (t.status IN ('closed', 'rejected')) = $1::bool
+  AND ($2::text = '' OR t.status = $2::text)
+  AND ($3::text = '' OR p.name = $3::text)
+  AND ($4::text = ''
+       OR strpos(lower(t.ticket_number || ' ' || t.title), lower($4::text)) > 0)
+  AND ($5::text = '' OR EXISTS (
        SELECT 1 FROM tickets c
-       WHERE c.id = NULLIF($4::text, '')::uuid
+       WHERE c.id = NULLIF($5::text, '')::uuid
          AND (t.priority_rank, t.created_at, t.id) > (c.priority_rank, c.created_at, c.id)))
 ORDER BY t.priority_rank, t.created_at, t.id
-LIMIT $5::int
+LIMIT $6::int
 `
 
 type ListTicketsParams struct {
+	History   bool
 	Status    string
 	Product   string
 	Search    string
@@ -166,6 +181,7 @@ type ListTicketsRow struct {
 
 func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error) {
 	rows, err := q.db.Query(ctx, listTickets,
+		arg.History,
 		arg.Status,
 		arg.Product,
 		arg.Search,
@@ -198,32 +214,40 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 	return items, nil
 }
 
+const secondsToNextClose = `-- name: SecondsToNextClose :one
+SELECT GREATEST(EXTRACT(EPOCH FROM (resolved_at + interval '72 hours' - now())), 1)::float8 AS seconds
+FROM tickets
+WHERE status = 'resolved' AND deleted_at IS NULL AND resolved_at IS NOT NULL
+ORDER BY resolved_at
+LIMIT 1
+`
+
+func (q *Queries) SecondsToNextClose(ctx context.Context) (float64, error) {
+	row := q.db.QueryRow(ctx, secondsToNextClose)
+	var seconds float64
+	err := row.Scan(&seconds)
+	return seconds, err
+}
+
 const updateTicket = `-- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = $1::text,
-  priority = $2::text,
-  priority_corrected_at = CASE WHEN priority <> $2::text THEN now() ELSE priority_corrected_at END,
-  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($3::text, 1000) END,
+  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($2::text, 1000) END,
   started_at = CASE WHEN $1::text = 'in_progress' THEN COALESCE(started_at, now()) ELSE started_at END,
-  closed_at = CASE WHEN $1::text IN ('resolved', 'rejected') THEN now() END,
+  resolved_at = CASE WHEN $1::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
+  closed_at = CASE WHEN $1::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = $4::text::uuid AND deleted_at IS NULL
+WHERE id = $3::text::uuid AND status <> 'closed' AND deleted_at IS NULL
 `
 
 type UpdateTicketParams struct {
-	Status   string
-	Priority string
-	Reply    string
-	ID       string
+	Status string
+	Reply  string
+	ID     string
 }
 
 func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updateTicket,
-		arg.Status,
-		arg.Priority,
-		arg.Reply,
-		arg.ID,
-	)
+	result, err := q.db.Exec(ctx, updateTicket, arg.Status, arg.Reply, arg.ID)
 	if err != nil {
 		return 0, err
 	}

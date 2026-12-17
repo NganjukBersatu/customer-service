@@ -2,35 +2,31 @@
 import { ref } from 'vue'
 import { STATUS_META, STATUS_ORDER } from '../../lib/status'
 import FilterSelect from './FilterSelect.vue'
-import { saveFollowUp, type TicketDetail, type TicketPriority } from './ticket-api'
+import { saveFollowUp, type TicketDetail } from './ticket-api'
 
 const props = defineProps<{ ticket: TicketDetail }>()
 const emit = defineEmits<{ saved: [] }>()
 const status = ref<string>(props.ticket.status)
-const priority = ref<string>(props.ticket.priority)
 const reply = ref('')
 const message = ref('')
 const error = ref('')
 
-const statusOptions = STATUS_ORDER.map((s) => ({ value: s, label: STATUS_META[s].label }))
-const priorityOptions = [
-  { value: 'low', label: 'Rendah' },
-  { value: 'medium', label: 'Sedang' },
-  { value: 'urgent', label: 'Tinggi' },
-]
+const statusOptions = STATUS_ORDER.filter((s) => s !== 'closed').map((s) => ({
+  value: s,
+  label: STATUS_META[s].label,
+}))
 
 async function save() {
   message.value = ''
   error.value = ''
   const closing = status.value === 'resolved' || status.value === 'rejected'
   if (closing && !reply.value.trim()) {
-    error.value = 'Tulis tanggapan untuk pelapor sebelum menutup aduan.'
+    error.value = 'Tulis tanggapan untuk pelapor sebelum menyimpan status ini.'
     return
   }
   try {
     await saveFollowUp(props.ticket.id, {
       status: status.value as TicketDetail['status'],
-      priority: priority.value as TicketPriority,
       reply: reply.value,
     })
     reply.value = ''
@@ -45,7 +41,6 @@ async function save() {
 <template>
   <h2>Tindak lanjut</h2>
   <FilterSelect v-model="status" class="field-gap" label="Status" :options="statusOptions" />
-  <FilterSelect v-model="priority" class="field-gap" label="Prioritas" :options="priorityOptions" />
   <label class="field-gap">
     Tanggapan untuk pelapor
     <textarea v-model="reply" maxlength="5000" rows="5"></textarea>

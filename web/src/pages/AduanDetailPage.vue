@@ -12,9 +12,13 @@ const ticket = ref<TicketDetail>()
 const loading = ref(true)
 
 const steps = computed(() => {
-  const status = ticket.value?.status
-  const now = status === 'waiting' ? 0 : status === 'in_progress' ? 1 : 2
-  return ['Menunggu', 'Diproses', 'Selesai atau Ditolak'].map((label, i) => ({
+  const status = ticket.value?.status ?? 'waiting'
+  const labels =
+    status === 'rejected'
+      ? ['Menunggu', 'Diproses', 'Ditolak']
+      : ['Menunggu', 'Diproses', 'Selesai', 'Ditutup']
+  const now = { waiting: 0, in_progress: 1, resolved: 2, rejected: 2, closed: 3 }[status]
+  return labels.map((label, i) => ({
     label,
     current: i === now,
     done: i < now,
@@ -72,7 +76,7 @@ onMounted(load)
         <span class="muted">{{ formatDate(r.created_at) }}</span><br />{{ r.body }}
       </p>
 
-      <TicketFollowUp :ticket="ticket" @saved="load" />
+         <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
     </template>
   </div>
 </template>
@@ -82,7 +86,7 @@ onMounted(load)
 .number { font-family: ui-monospace, Consolas, monospace; }
 h1 { margin: 0 0 8px; font-size: 24px; }
 h2 { margin: 24px 0 12px; font-size: 16px; }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 16px 0; padding: 0; list-style: none; }
 .steps li { display: grid; gap: 4px; padding-top: 12px; border-top: 3px solid var(--line); color: var(--muted); font-size: 12px; }
 .steps li.current, .steps li.done { border-top-color: var(--action); }
 .steps li.current .name { color: var(--action); font-weight: 600; }

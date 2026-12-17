@@ -29,6 +29,7 @@ type Reply struct {
 }
 
 type listInput struct {
+	History bool   `query:"history"`
 	Status  string `query:"status"`
 	Product string `query:"product"`
 	Search  string `query:"search" maxLength:"150"`
@@ -66,9 +67,8 @@ type detailOutput struct {
 type followUpInput struct {
 	ID   string `path:"id" format:"uuid"`
 	Body struct {
-		Status   string `json:"status" enum:"waiting,in_progress,resolved,rejected"`
-		Priority string `json:"priority" enum:"urgent,medium,low"`
-		Reply    string `json:"reply" maxLength:"5000"`
+		Status string `json:"status" enum:"waiting,in_progress,resolved,rejected"`
+		Reply  string `json:"reply" maxLength:"5000"`
 	}
 }
 
@@ -87,8 +87,8 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 
 	huma.Get(api, "/v1/tickets", func(ctx context.Context, in *listInput) (*listOutput, error) {
 		rows, next, err := s.list(ctx, ticketdb.ListTicketsParams{
-			Status: in.Status, Product: in.Product, Search: in.Search,
-			After: in.After, PageLimit: in.Limit,
+			History: in.History, Status: in.Status, Product: in.Product,
+			Search: in.Search, After: in.After, PageLimit: in.Limit,
 		})
 		if err != nil {
 			return nil, fail(err)
@@ -102,7 +102,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		return out, nil
 	})
 
-	huma.Get(api, "/v1/products", func(ctx context.Context, _ *struct{}) (*productsOutput, error) {
+	huma.Get(api, "/v1/products/names", func(ctx context.Context, _ *struct{}) (*productsOutput, error) {
 		names, err := s.products(ctx)
 		if err != nil {
 			return nil, fail(err)
@@ -129,7 +129,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
 		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
-			ID: in.ID, Status: in.Body.Status, Priority: in.Body.Priority, Reply: in.Body.Reply,
+			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply,
 		})
 		if err != nil {
 			return nil, fail(err)

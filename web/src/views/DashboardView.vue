@@ -9,6 +9,7 @@ const counts: Record<TicketStatus, number> = {
   in_progress: 1,
   resolved: 17,
   rejected: 2,
+  closed: 0,
 }
 
 const updatedAt = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })

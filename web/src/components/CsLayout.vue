@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
 
 const menuOpen = ref(false)
+let timer: number | undefined
+
+onMounted(() => {
+  refreshUnread()
+  timer = window.setInterval(refreshUnread, 15000)
+})
+onBeforeUnmount(() => window.clearInterval(timer))
 
 // to: null artinya halamannya belum dibuat
 const items = [
   { label: 'Dashboard', icon: 'layout-dashboard', to: '/cs/dashboard' },
   { label: 'Aduan', icon: 'inbox', to: '/cs/aduan' },
+  { label: 'Riwayat aduan', icon: 'history', to: '/cs/riwayat' },
   { label: 'Produk', icon: 'layout-grid', to: '/cs/products' },
+  { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
 ]
 </script>
 
@@ -34,6 +44,7 @@ const items = [
       <template v-for="item in items" :key="item.label">
         <RouterLink v-if="item.to" :to="item.to" class="nav-link" @click="menuOpen = false">
           <AppIcon :name="item.icon" />{{ item.label }}
+          <span v-if="item.to === '/cs/notifikasi' && unreadCount" class="badge">{{ unreadCount }}</span>
         </RouterLink>
         <span v-else class="nav-link disabled" aria-disabled="true">
           <AppIcon :name="item.icon" />{{ item.label }}
@@ -102,6 +113,18 @@ const items = [
 .nav-link.disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--action);
+  color: var(--surface);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
 }
 
 .out {

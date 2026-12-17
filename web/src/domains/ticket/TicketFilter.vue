@@ -4,7 +4,7 @@ import { STATUS_META, STATUS_ORDER, type TicketStatus } from '../../lib/status'
 import FilterSelect from './FilterSelect.vue'
 import { TICKET_TEXT as text } from './ticket-text'
 
-const props = defineProps<{ products: string[] }>()
+const props = defineProps<{ products: string[]; statuses?: TicketStatus[] }>()
 const query = defineModel<string>('query', { required: true })
 const status = defineModel<string>('status', { required: true })
 const product = defineModel<string>('product', { required: true })
@@ -12,7 +12,7 @@ const product = defineModel<string>('product', { required: true })
 const box = ref<HTMLDetailsElement>()
 const statusOptions = [
   { value: '', label: text.allStatus },
-  ...STATUS_ORDER.map((s) => ({ value: s, label: STATUS_META[s].label, css: STATUS_META[s].css })),
+    ...(props.statuses ?? STATUS_ORDER).map((s) => ({ value: s, label: STATUS_META[s].label, css: STATUS_META[s].css })),
 ]
 const productOptions = computed(() => [
   { value: '', label: text.allProducts },
