@@ -47,7 +47,7 @@ func (q *Queries) CreateReply(ctx context.Context, arg CreateReplyParams) (int64
 
 const getTicket = `-- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at, t.category, t.impact, t.description
+       t.priority, t.status, t.created_at, t.category, t.description
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = $1::text::uuid AND t.deleted_at IS NULL
@@ -62,7 +62,6 @@ type GetTicketRow struct {
 	Status       string
 	CreatedAt    time.Time
 	Category     string
-	Impact       string
 	Description  string
 }
 
@@ -78,7 +77,6 @@ func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error
 		&i.Status,
 		&i.CreatedAt,
 		&i.Category,
-		&i.Impact,
 		&i.Description,
 	)
 	return i, err

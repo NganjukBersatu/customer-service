@@ -58,7 +58,6 @@ type detailOutput struct {
 	Body struct {
 		Item
 		Category    string  `json:"category"`
-		Impact      string  `json:"impact"`
 		Description string  `json:"description"`
 		Replies     []Reply `json:"replies"`
 	}
@@ -119,7 +118,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		}
 		out := &detailOutput{}
 		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt}
-		out.Body.Category, out.Body.Impact, out.Body.Description = row.Category, row.Impact, row.Description
+        out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
 			out.Body.Replies = append(out.Body.Replies, Reply(r))

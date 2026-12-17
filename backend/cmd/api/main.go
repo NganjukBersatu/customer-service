@@ -17,6 +17,7 @@ import (
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification"
 	"github.com/NganjukBersatu/customer-service/backend/internal/product"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
+	"github.com/NganjukBersatu/customer-service/backend/internal/help"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -54,6 +55,7 @@ func run(logger *slog.Logger) error {
 	ticket.Register(api, tickets, logger)
 	notification.Register(api, notification.NewService(pool), logger)
 	product.Register(api, product.NewStore(pool))
+	help.Register(api, help.NewStore(pool), logger)
 
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,

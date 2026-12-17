@@ -12,14 +12,22 @@ interface ProblemBody {
   errors?: { message?: string }[]
 }
 
-export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function api<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  headers?: Record<string, string>,
+): Promise<T> {
+  const finalHeaders: Record<string, string> = { ...headers }
+  if (body !== undefined && !(body instanceof FormData)) {
+    finalHeaders['Content-Type'] = 'application/json'
+  }
+  const payload: BodyInit | undefined =
+    body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body)
+
   let res: Response
   try {
-    res = await fetch(path, {
-      method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
+    res = await fetch(path, { method, headers: finalHeaders, body: payload })
   } catch {
     throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi Anda.')
   }
