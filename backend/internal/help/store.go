@@ -21,6 +21,7 @@ var (
 	errTicketNotFixed  = errors.New("aduan belum ditandai diperbaiki")
 	errTicketClosed    = errors.New("aduan sudah ditutup")
 	errTooManyFiles    = errors.New("lampiran melebihi batas")
+	errCannotReopen    = errors.New("aduan tidak bisa dibuka kembali")
 )
 
 // DB adalah bagian dari *pgxpool.Pool yang dipakai paket ini.
@@ -229,5 +230,47 @@ func (s *Store) AddAttachment(ctx context.Context, code, id, key, contentType st
 	    return "", errTicketClosed
 	default:
 		return "", errTooManyFiles
+	}
+}
+
+
+// Ubah status dan simpan alasan klien dalam satu perintah SQL:
+// dua-duanya berhasil, atau dua-duanya batal.
+const reopenTicket = `
+WITH reopened AS (
+	UPDATE tickets t
+	SET status = 'in_progress', resolved_at = NULL, updated_at = now()
+	FROM products p
+	WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
+	  AND t.status = 'resolved' AND t.deleted_at IS NULL
+	RETURNING t.id
+)
+INSERT INTO replies (ticket_id, author, body)
+SELECT id, 'client', $3::text FROM reopened
+RETURNING ticket_id::text`
+
+// Reopen mengembalikan aduan resolved ke in_progress.
+func (s *Store) Reopen(ctx context.Context, code, id, reason string) error {
+	var ticketID string
+	err := s.db.QueryRow(ctx, reopenTicket, id, code, reason).Scan(&ticketID)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+
+	// Tidak ada yang berubah: cari tahu sebabnya.
+	var status string
+	err = s.db.QueryRow(ctx,
+		`SELECT t.status FROM tickets t JOIN products p ON p.id = t.product_id
+		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL`, id, code,
+	).Scan(&status)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return errTicketNotFound
+	case err != nil:
+		return err
+	case status == "closed" || status == "rejected":
+		return errTicketClosed
+	default:
+		return errCannotReopen
 	}
 }

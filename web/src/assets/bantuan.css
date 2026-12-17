@@ -111,3 +111,5 @@
 .bantuan .bn-steps li[aria-current='step'] { font-weight: 600; }
 .bantuan .bn-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .bantuan .bn-reply { border-left: 4px solid var(--action); padding: 4px 12px; margin-bottom: 12px; }
+
+.bantuan .bn-finish { margin-top: 20px; }

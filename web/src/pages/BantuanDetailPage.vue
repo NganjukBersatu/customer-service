@@ -9,6 +9,7 @@ import {
   fetchHelpTicket,
   formatDate,
   helpProductKey,
+  reopenTicket,
   statusView,
   type HelpTicketDetail,
 } from '../domains/bantuan/bantuan-api'
@@ -66,6 +67,31 @@ async function confirmClose() {
   }
 }
 
+const reopenDlg = ref<HTMLDialogElement | null>(null)
+const reason = ref('')
+const reopening = ref(false)
+const reopenError = ref('')
+
+function openReopen() {
+  reason.value = ''
+  reopenError.value = ''
+  reopenDlg.value?.showModal()
+}
+
+async function confirmReopen() {
+  if (!ticket.value || reopening.value || !reason.value.trim()) return
+  reopening.value = true
+  reopenError.value = ''
+  try {
+    ticket.value = await reopenTicket(product.value.code, ticket.value.id, reason.value.trim())
+    reopenDlg.value?.close()
+  } catch (e) {
+    reopenError.value = errorMessage(e)
+  } finally {
+    reopening.value = false
+  }
+}
+
 watch(() => route.params.id, load, { immediate: true })
 </script>
 
@@ -119,14 +145,10 @@ watch(() => route.params.id, load, { immediate: true })
         <p class="bn-text">{{ r.body }}</p>
       </div>
 
-      <button
-        v-if="ticket.status === 'resolved'"
-        type="button"
-        class="btn primary"
-        @click="dlg?.showModal()"
-      >
-        {{ T.finish }}
-      </button>
+      <div v-if="ticket.status === 'resolved'" class="bn-btns bn-finish">
+        <button type="button" class="btn primary" @click="dlg?.showModal()">{{ T.finish }}</button>
+        <button type="button" class="btn" @click="openReopen">{{ T.notFixed }}</button>
+      </div>
     </article>
 
     <dialog ref="dlg" aria-labelledby="bn-detail-close">
@@ -137,6 +159,25 @@ watch(() => route.params.id, load, { immediate: true })
         <button type="button" class="btn" @click="dlg?.close()">{{ T.cancel }}</button>
         <button type="button" class="btn primary" :disabled="closing" @click="confirmClose">
           {{ closing ? T.closing : T.closeYes }}
+        </button>
+      </div>
+    </dialog>
+
+    <dialog ref="reopenDlg" aria-labelledby="bn-reopen">
+      <h2 id="bn-reopen">{{ T.reopenTitle }}</h2>
+      <p class="muted">{{ T.reopenHint }}</p>
+      <label for="bn-reason">{{ T.reopenReason }}</label>
+      <textarea id="bn-reason" v-model="reason" maxlength="1000"></textarea>
+      <p v-if="reopenError" class="err" role="alert">{{ reopenError }}</p>
+      <div class="bn-actions">
+        <button type="button" class="btn" @click="reopenDlg?.close()">{{ T.cancel }}</button>
+        <button
+          type="button"
+          class="btn primary"
+          :disabled="reopening || !reason.trim()"
+          @click="confirmReopen"
+        >
+          {{ reopening ? T.reopening : T.reopenYes }}
         </button>
       </div>
     </dialog>

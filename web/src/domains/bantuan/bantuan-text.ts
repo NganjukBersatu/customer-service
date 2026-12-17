@@ -79,4 +79,11 @@ export const BANTUAN_TEXT = {
   closeYes: 'Ya, selesaikan',
   closing: 'Menyelesaikan...',
   closed: (number: string) => `Aduan ${number} sudah diselesaikan.`,
+
+  notFixed: 'Belum selesai',
+  reopenTitle: 'Masalahnya belum selesai?',
+  reopenHint: 'Ceritakan apa yang masih bermasalah. Aduan akan dikerjakan lagi.',
+  reopenReason: 'Alasan',
+  reopenYes: 'Kirim',
+  reopening: 'Mengirim...',
 }

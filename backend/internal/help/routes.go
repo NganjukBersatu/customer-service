@@ -72,6 +72,14 @@ type closeInput struct {
 }
 type closeOutput struct{ Body HelpTicket }
 
+type reopenInput struct {
+	Code string `path:"code"`
+	ID   string `path:"id"`
+	Body struct {
+		Reason string `json:"reason"`
+	}
+}
+
 type uploadForm struct {
 	File huma.FormFile `form:"file" required:"true"`
 }
@@ -114,6 +122,11 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 		OperationID: "help-close-ticket", Method: http.MethodPost, Path: "/v1/help/{code}/tickets/{id}/close",
 		Summary: "Klien menyelesaikan aduan", Tags: tags,
 	}, h.closeTicket)
+
+		huma.Register(api, huma.Operation{
+		OperationID: "help-reopen-ticket", Method: http.MethodPost, Path: "/v1/help/{code}/tickets/{id}/reopen",
+		Summary: "Klien menyatakan masalah belum selesai", Tags: tags,
+	}, h.reopenTicket)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "help-upload-attachment", Method: http.MethodPost, Path: "/v1/help/{code}/tickets/{id}/attachments",
@@ -183,6 +196,27 @@ func (h *handler) closeTicket(ctx context.Context, in *closeInput) (*closeOutput
 	return &closeOutput{Body: t}, nil
 }
 
+func (h *handler) reopenTicket(ctx context.Context, in *reopenInput) (*detailOutput, error) {
+	if !idPattern.MatchString(in.ID) {
+		return nil, h.fail(ctx, errTicketNotFound)
+	}
+	reason := strings.TrimSpace(in.Body.Reason)
+	if reason == "" || utf8.RuneCountInString(reason) > descriptionMax {
+		return nil, huma.Error422UnprocessableEntity("Tulis alasannya, maksimal 1.000 karakter.")
+	}
+	if _, err := h.store.Product(ctx, in.Code); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	if err := h.store.Reopen(ctx, in.Code, in.ID, reason); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	d, err := h.store.Detail(ctx, in.Code, in.ID)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &detailOutput{Body: d}, nil
+}
+
 func (h *handler) uploadAttachment(ctx context.Context, in *uploadInput) (*uploadOutput, error) {
 	if !idPattern.MatchString(in.ID) {
 		return nil, h.fail(ctx, errTicketNotFound)
@@ -244,6 +278,8 @@ func (h *handler) fail(ctx context.Context, err error) error {
 		return huma.Error409Conflict("Aduan ini sudah ditutup.")
 	case errors.Is(err, errTicketNotFixed):
 		return huma.Error409Conflict("Aduan baru bisa diselesaikan setelah CS menandai masalahnya sudah diperbaiki.")
+	case errors.Is(err, errCannotReopen):
+		return huma.Error409Conflict("Aduan ini belum ditandai selesai oleh CS.")
 	case errors.Is(err, errTooManyFiles):
 		return huma.Error422UnprocessableEntity("Lampiran maksimal 5 gambar per aduan.")
 	}

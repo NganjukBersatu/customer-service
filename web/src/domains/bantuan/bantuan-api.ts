@@ -138,3 +138,8 @@ export interface HelpTicketDetail extends HelpTicket {
 export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {
   return api<HelpTicketDetail>('GET', `${base(code)}/tickets/${id}`)
 }
+
+
+export function reopenTicket(code: string, id: string, reason: string) {
+  return api<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
+}
