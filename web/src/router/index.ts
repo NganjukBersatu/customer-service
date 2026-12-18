@@ -1,10 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import CsLayout from '../components/CsLayout.vue'
+import { useAuthStore } from '../domains/auth/auth-store'
+import { setUnauthorizedHandler } from '../lib/api'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', redirect: '/cs/dashboard' },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../pages/LoginPage.vue'),
+    },
     {
       path: '/cs',
       component: CsLayout,
@@ -25,11 +32,6 @@ const router = createRouter({
           component: () => import('../pages/AduanPage.vue'),
         },
         {
-          path: 'aduan/:id',
-          name: 'cs-aduan-detail',
-          component: () => import('../pages/AduanDetailPage.vue'),
-        },
-                {
           path: 'aduan/:id',
           name: 'cs-aduan-detail',
           component: () => import('../pages/AduanDetailPage.vue'),
@@ -67,6 +69,28 @@ const router = createRouter({
       ],
     },
   ],
+})
+
+// Semua halaman panel (/cs) wajib login; halaman Bantuan klien tetap terbuka.
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.restore()
+
+  if (to.path.startsWith('/cs') && !auth.user) {
+    return { name: 'login', query: { next: to.fullPath } }
+  }
+  if (to.name === 'login' && auth.user) {
+    return '/cs/dashboard'
+  }
+})
+
+// Sesi habis atau dicabut saat panel sedang dipakai: kembali ke halaman login.
+setUnauthorizedHandler(() => {
+  useAuthStore().clear()
+  const current = router.currentRoute.value
+  if (current.path.startsWith('/cs')) {
+    void router.replace({ name: 'login', query: { next: current.fullPath } })
+  }
 })
 
 export default router

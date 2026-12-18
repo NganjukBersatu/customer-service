@@ -12,10 +12,17 @@ export interface Ticket {
   created_at: string
 }
 
+export interface TicketAttachment {
+  id: string
+  content_type: string
+  size_bytes: number
+}
+
 export interface TicketDetail extends Ticket {
   category: string
   description: string
   replies: { id: string; body: string; created_at: string }[]
+  attachments: TicketAttachment[]
 }
 
 export const PRIORITY_META: Record<TicketPriority, { label: string; css: string }> = {
@@ -44,6 +51,9 @@ export async function fetchProducts(): Promise<string[]> {
 export async function fetchTicket(id: string): Promise<TicketDetail> {
   return (await request(`/v1/tickets/${id}`)).json()
 }
+
+export const attachmentUrl = (ticketId: string, attachmentId: string) =>
+  `/v1/tickets/${ticketId}/attachments/${attachmentId}`
 
 export async function saveFollowUp(
   id: string,

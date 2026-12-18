@@ -5,7 +5,14 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"strconv"
 	"strings"
+	"time"
+)
+
+const (
+	defaultSessionIdleMinutes = 30
+	defaultSessionMaxHours    = 12
 )
 
 type Config struct {
@@ -14,6 +21,9 @@ type Config struct {
 	VAPIDPublicKey  string
 	VAPIDPrivateKey string
 	VAPIDSubject    string
+	SessionIdle     time.Duration
+	SessionMax      time.Duration
+	CookieSecure    bool
 }
 
 // Load membaca konfigurasi sekali saat mulai dan menolak nilai yang salah.
@@ -40,8 +50,46 @@ func Load() (Config, error) {
 		errs = append(errs, errors.New("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together"))
 	}
 
+	idle, err := positiveInt("SESSION_IDLE_MINUTES", defaultSessionIdleMinutes)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	maxHours, err := positiveInt("SESSION_MAX_HOURS", defaultSessionMaxHours)
+	if err != nil {
+		errs = append(errs, err)
+	}
+	cfg.SessionIdle = time.Duration(idle) * time.Minute
+	cfg.SessionMax = time.Duration(maxHours) * time.Hour
+	if cfg.SessionIdle > cfg.SessionMax {
+		errs = append(errs, errors.New("SESSION_IDLE_MINUTES must not exceed SESSION_MAX_HOURS"))
+	}
+
+	// Cookie Secure aktif sebagai bawaan; matikan hanya untuk uji lokal tanpa HTTPS.
+	cfg.CookieSecure = true
+	if raw := strings.TrimSpace(os.Getenv("COOKIE_SECURE")); raw != "" {
+		secure, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, errors.New("COOKIE_SECURE must be true or false"))
+		} else {
+			cfg.CookieSecure = secure
+		}
+	}
+
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
 	}
 	return cfg, nil
+}
+
+// positiveInt membaca bilangan bulat positif dari variabel lingkungan; kosong berarti nilai bawaan.
+func positiveInt(name string, fallback int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return fallback, fmt.Errorf("%s must be a positive whole number", name)
+	}
+	return n, nil
 }

@@ -1,15 +1,37 @@
 export class ApiError extends Error {
   status: number
+  code: string
+  retryAfter: number
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code = '', retryAfter = 0) {
     super(message)
     this.status = status
+    this.code = code
+    this.retryAfter = retryAfter
   }
 }
 
-interface ProblemBody {
-  detail?: string
-  errors?: { message?: string }[]
+interface ErrorEnvelope {
+  error?: { code?: string }
+}
+
+const GENERIC_ERROR = 'Terjadi kesalahan. Coba lagi.'
+
+// Satu-satunya tempat menerjemahkan code error server menjadi kalimat Indonesia.
+const ERROR_TEXT: Record<string, string> = {
+  unauthorized: 'Sesi Anda berakhir. Silakan masuk lagi.',
+  forbidden: 'Anda tidak punya akses untuk ini.',
+  not_found: 'Data tidak ditemukan.',
+  conflict: 'Data sudah berubah. Muat ulang lalu coba lagi.',
+  payload_too_large: 'Berkas terlalu besar.',
+  rate_limited: 'Terlalu banyak percobaan. Coba lagi nanti.',
+  invalid_request: 'Data yang dikirim belum benar. Periksa lalu coba lagi.',
+}
+
+let onUnauthorized: (() => void) | undefined
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
 }
 
 export async function api<T>(
@@ -27,24 +49,33 @@ export async function api<T>(
 
   let res: Response
   try {
-    res = await fetch(path, { method, headers: finalHeaders, body: payload })
+    res = await fetch(path, {
+      method,
+      headers: finalHeaders,
+      body: payload,
+      credentials: 'same-origin',
+    })
   } catch {
     throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi Anda.')
   }
 
   if (!res.ok) {
-    let message = 'Terjadi kesalahan. Coba lagi.'
+    let code = ''
     try {
-      const problem = (await res.json()) as ProblemBody
-      message = problem.errors?.[0]?.message ?? problem.detail ?? message
+      const envelope = (await res.json()) as ErrorEnvelope
+      code = envelope.error?.code ?? ''
     } catch {
       // isi respons bukan JSON, pakai pesan umum
     }
-    throw new ApiError(res.status, message)
+    const retryAfter = Number(res.headers.get('Retry-After')) || 0
+    if (res.status === 401 && code === 'unauthorized') onUnauthorized?.()
+    throw new ApiError(res.status, ERROR_TEXT[code] ?? GENERIC_ERROR, code, retryAfter)
   }
+
+  if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
 
 export function errorMessage(e: unknown): string {
-  return e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.'
+  return e instanceof ApiError ? e.message : GENERIC_ERROR
 }

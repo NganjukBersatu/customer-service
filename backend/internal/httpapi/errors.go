@@ -67,3 +67,8 @@ func codeFor(status int) string {
 		return "internal_error"
 	}
 }
+
+// NewCodedError membuat error dengan kode kontrak sendiri, bukan kode bawaan dari status.
+func NewCodedError(status int, code, message string) *Error {
+	return &Error{Status: status, Detail: ErrorBody{Code: code, Message: message, Fields: map[string]string{}}}
+}
