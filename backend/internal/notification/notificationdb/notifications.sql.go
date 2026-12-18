@@ -13,7 +13,7 @@ import (
 const claimUnpushed = `-- name: ClaimUnpushed :many
 UPDATE notifications SET pushed_at = now()
 WHERE pushed_at IS NULL
-RETURNING ticket_id::text AS ticket_id, ticket_number, product_name, priority
+RETURNING ticket_id::text AS ticket_id, ticket_number, product_name, priority, kind
 `
 
 type ClaimUnpushedRow struct {
@@ -21,6 +21,7 @@ type ClaimUnpushedRow struct {
 	TicketNumber string
 	ProductName  string
 	Priority     string
+	Kind         string
 }
 
 func (q *Queries) ClaimUnpushed(ctx context.Context) ([]ClaimUnpushedRow, error) {
@@ -37,6 +38,7 @@ func (q *Queries) ClaimUnpushed(ctx context.Context) ([]ClaimUnpushedRow, error)
 			&i.TicketNumber,
 			&i.ProductName,
 			&i.Priority,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -69,7 +71,7 @@ func (q *Queries) DeleteSubscription(ctx context.Context, endpoint string) error
 }
 
 const list = `-- name: List :many
-SELECT id::text AS id, ticket_id::text AS ticket_id, ticket_number, product_name, priority,
+SELECT id::text AS id, ticket_id::text AS ticket_id, ticket_number, product_name, priority, kind,
        (read_at IS NOT NULL)::bool AS is_read, created_at
 FROM notifications
 WHERE $1::text = '' OR id < NULLIF($1::text, '')::uuid
@@ -83,6 +85,7 @@ type ListRow struct {
 	TicketNumber string
 	ProductName  string
 	Priority     string
+	Kind         string
 	IsRead       bool
 	CreatedAt    time.Time
 }
@@ -102,6 +105,7 @@ func (q *Queries) List(ctx context.Context, after string) ([]ListRow, error) {
 			&i.TicketNumber,
 			&i.ProductName,
 			&i.Priority,
+			&i.Kind,
 			&i.IsRead,
 			&i.CreatedAt,
 		); err != nil {

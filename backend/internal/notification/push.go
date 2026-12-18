@@ -31,6 +31,12 @@ type subscribeInput struct {
 	}
 }
 
+// pushTitles memetakan jenis notifikasi ke judul popup. Isi popup tidak memuat alasan klien.
+var pushTitles = map[string]string{
+	"new_ticket": "Aduan baru diterima",
+	"reopened":   "Klien: masalah belum selesai",
+}
+
 // RegisterPush mendaftarkan rute Web Push; login belum dipasang.
 func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) {
 	huma.Get(api, "/v1/push/key", func(ctx context.Context, _ *struct{}) (*vapidKeyOutput, error) {
@@ -92,8 +98,12 @@ func (s *Service) pushNew(ctx context.Context, keys PushKeys, logger *slog.Logge
 	client := &http.Client{Timeout: 10 * time.Second}
 
 	for _, n := range rows {
+		title, ok := pushTitles[n.Kind]
+		if !ok {
+			title = pushTitles["new_ticket"]
+		}
 		message, err := json.Marshal(map[string]string{
-			"title": "Aduan baru diterima",
+			"title": title,
 			"body":  "Prioritas " + labels[n.Priority] + ", " + n.ProductName + ", " + n.TicketNumber,
 			"url":   "/cs/aduan/" + n.TicketID,
 		})

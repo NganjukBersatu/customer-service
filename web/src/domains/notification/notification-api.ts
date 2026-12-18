@@ -1,9 +1,12 @@
+export type NotificationKind = 'new_ticket' | 'reopened'
+
 export interface Notification {
   id: string
   ticket_id: string
   ticket_number: string
   product_name: string
   priority: string
+  kind: NotificationKind
   is_read: boolean
   created_at: string
 }
