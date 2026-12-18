@@ -62,6 +62,11 @@ const router = createRouter({
           props: { history: true },
         },
         {
+          path: 'notifikasi',
+          name: 'bantuan-notifikasi',
+          component: () => import('../pages/BantuanNotifikasiPage.vue'),
+        },
+        {
           path: 'daftar/:id',
           name: 'bantuan-detail',
           component: () => import('../pages/BantuanDetailPage.vue'),

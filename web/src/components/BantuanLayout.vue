@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { ApiError } from '../lib/api'
@@ -8,6 +8,7 @@ import {
   helpProductKey,
   type HelpProduct,
 } from '../domains/bantuan/bantuan-api'
+import { helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import '../assets/bantuan.css'
 
@@ -27,13 +28,24 @@ const backUrl =
 
 async function load() {
   state.value = 'loading'
+  helpUnread.value = 0
   try {
     product.value = await fetchHelpProduct(code.value)
     state.value = 'ready'
+    void refreshHelpUnread(code.value)
   } catch (e) {
     state.value = e instanceof ApiError && e.status === 404 ? 'notfound' : 'failed'
   }
 }
+
+// Cek notifikasi baru tiap 15 detik.
+let poll: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  poll = setInterval(() => {
+    if (state.value === 'ready') void refreshHelpUnread(code.value)
+  }, 15000)
+})
+onBeforeUnmount(() => clearInterval(poll))
 
 watch(code, load, { immediate: true })
 </script>
@@ -61,9 +73,13 @@ watch(code, load, { immediate: true })
           <RouterLink :to="{ name: 'bantuan-daftar', params: { code } }">
             <AppIcon name="history" /><span>{{ T.tabList }}</span>
           </RouterLink>
-        <RouterLink :to="{ name: 'bantuan-riwayat', params: { code } }">
+          <RouterLink :to="{ name: 'bantuan-riwayat', params: { code } }">
             <AppIcon name="inbox" /><span>{{ T.tabHistory }}</span>
-        </RouterLink>
+          </RouterLink>
+          <RouterLink :to="{ name: 'bantuan-notifikasi', params: { code } }">
+            <AppIcon name="bell" /><span>{{ T.tabNotif }}</span>
+            <span v-if="helpUnread" class="bn-badge">{{ helpUnread }}</span>
+          </RouterLink>
         </nav>
       </div>
     </header>

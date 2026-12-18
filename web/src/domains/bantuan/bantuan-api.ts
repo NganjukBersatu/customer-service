@@ -131,9 +131,19 @@ export interface HelpReply {
   created_at: string
 }
 
+export interface HelpImage {
+  id: string
+  content_type: string
+}
+
 export interface HelpTicketDetail extends HelpTicket {
   description: string
   replies: HelpReply[]
+  attachments: HelpImage[]
+}
+
+export function attachmentUrl(code: string, ticketId: string, id: string): string {
+  return `${base(code)}/tickets/${ticketId}/attachments/${id}`
 }
 
 export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {
@@ -143,4 +153,33 @@ export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDet
 
 export function reopenTicket(code: string, id: string, reason: string) {
   return api<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
+}
+
+
+export interface HelpNotification {
+  id: string
+  ticket_id: string
+  ticket_number: string
+  kind: 'reply' | 'resolved' | 'rejected' | 'closed'
+  is_read: boolean
+  created_at: string
+}
+
+export interface HelpNotificationPage {
+  items: HelpNotification[]
+  next_cursor: string
+  unread: number
+}
+
+export function fetchHelpNotifications(code: string, after: string): Promise<HelpNotificationPage> {
+  const qs = after ? `?after=${encodeURIComponent(after)}` : ''
+  return api<HelpNotificationPage>('GET', `${base(code)}/notifications${qs}`)
+}
+
+export function markHelpNotificationRead(code: string, id: string) {
+  return api<{ unread: number }>('POST', `${base(code)}/notifications/${id}/read`)
+}
+
+export function markAllHelpNotificationsRead(code: string) {
+  return api<{ unread: number }>('POST', `${base(code)}/notifications/read-all`)
 }

@@ -94,4 +94,19 @@ export const BANTUAN_TEXT = {
   emptyHistoryHint: 'Aduan yang sudah selesai atau ditolak akan tampil di sini.',
   backToHistory: 'Kembali ke Riwayat aduan',
   backToList: 'Kembali ke Daftar aduan',
+
+
+  tabNotif: 'Notifikasi',
+  notifTitle: 'Notifikasi',
+  notifReadAll: 'Tandai semua dibaca',
+  notifLoading: 'Memuat notifikasi...',
+  notifFailed: 'Notifikasi tidak dapat dimuat atau disimpan.',
+  notifEmpty: 'Belum ada notifikasi.',
+  notifUnread: 'Belum dibaca',
+  notifMore: 'Muat lebih banyak',
+  notifReply: 'CS membalas aduan Anda',
+  notifResolved: 'Aduan ditandai selesai, mohon konfirmasi',
+  notifRejected: 'Aduan ditolak',
+
+  notifClosed: 'Aduan ditutup otomatis karena tidak ada konfirmasi',
 }
