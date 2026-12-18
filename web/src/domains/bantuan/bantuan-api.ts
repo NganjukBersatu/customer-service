@@ -131,9 +131,19 @@ export interface HelpReply {
   created_at: string
 }
 
+export interface HelpImage {
+  id: string
+  content_type: string
+}
+
 export interface HelpTicketDetail extends HelpTicket {
   description: string
   replies: HelpReply[]
+  attachments: HelpImage[]
+}
+
+export function attachmentUrl(code: string, ticketId: string, id: string): string {
+  return `${base(code)}/tickets/${ticketId}/attachments/${id}`
 }
 
 export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {

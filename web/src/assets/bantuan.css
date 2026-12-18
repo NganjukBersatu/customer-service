@@ -123,3 +123,8 @@
 .bantuan .bn-notif button > span { display: grid; gap: 4px; justify-items: start; }
 .bantuan .bn-notif small { color: var(--muted); }
 .bantuan .bn-notif .tag { border: 1px solid var(--action); border-radius: 4px; padding: 2px 8px; color: var(--action); background: var(--surface); font-size: 12px; }
+
+/* gambar lampiran di detail */
+.bantuan .bn-imgs { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.bantuan .bn-imgs a { display: block; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.bantuan .bn-imgs img { display: block; width: 160px; height: 120px; object-fit: cover; }

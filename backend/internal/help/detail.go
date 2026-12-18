@@ -19,13 +19,14 @@ type HelpTicketDetail struct {
 	HelpTicket
 	Description string      `json:"description"`
 	Replies     []HelpReply `json:"replies"`
+	Attachments []HelpImage `json:"attachments"`
 }
 
 type detailOutput struct{ Body HelpTicketDetail }
 
-// Detail mengambil satu aduan beserta balasannya, hanya untuk produk yang sesuai.
+// Detail mengambil satu aduan beserta balasan dan gambarnya, hanya untuk produk yang sesuai.
 func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, error) {
-	d := HelpTicketDetail{Replies: []HelpReply{}}
+	d := HelpTicketDetail{Replies: []HelpReply{}, Attachments: []HelpImage{}}
 
 	t, err := scanTicket(s.db.QueryRow(ctx,
 		`SELECT `+ticketColumns+`
@@ -42,6 +43,10 @@ func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, 
 	if err := s.db.QueryRow(ctx,
 		`SELECT description FROM tickets WHERE id = $1::uuid`, id,
 	).Scan(&d.Description); err != nil {
+		return d, err
+	}
+
+	if d.Attachments, err = s.images(ctx, id); err != nil {
 		return d, err
 	}
 

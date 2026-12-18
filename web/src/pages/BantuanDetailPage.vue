@@ -6,6 +6,7 @@ import { errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import {
   closeTicket,
+  attachmentUrl,
   fetchHelpTicket,
   formatDate,
   helpProductKey,
@@ -14,6 +15,7 @@ import {
   type HelpTicketDetail,
 } from '../domains/bantuan/bantuan-api'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
+import { formatDateTime } from '../foundation/format-date'
 
 const product = inject(helpProductKey)!
 const route = useRoute()
@@ -142,11 +144,27 @@ watch(() => route.params.id, load, { immediate: true })
       <h2>Isi aduan</h2>
       <p class="bn-text">{{ ticket.description }}</p>
 
+            <div v-if="ticket.attachments.length" class="bn-imgs">
+        <a
+          v-for="(img, i) in ticket.attachments"
+          :key="img.id"
+          :href="attachmentUrl(product.code, ticket.id, img.id)"
+          target="_blank"
+          rel="noopener"
+        >
+          <img
+            :src="attachmentUrl(product.code, ticket.id, img.id)"
+            :alt="`Lampiran ${i + 1}`"
+            loading="lazy"
+          />
+        </a>
+      </div>
+
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
       <div v-for="r in ticket.replies" :key="r.id" class="bn-reply">
         <small class="muted">
-          {{ r.author === 'cs' ? 'Tim CS' : 'Anda' }}, {{ formatDate(r.created_at) }}
+          {{ r.author === 'cs' ? 'Tim CS' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
         </small>
         <p class="bn-text">{{ r.body }}</p>
       </div>
