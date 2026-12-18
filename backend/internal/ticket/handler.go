@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -26,6 +27,12 @@ type Reply struct {
 	ID        string    `json:"id"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type Attachment struct {
+	ID          string `json:"id"`
+	ContentType string `json:"content_type"`
+	SizeBytes   int32  `json:"size_bytes"`
 }
 
 type listInput struct {
@@ -54,12 +61,18 @@ type idInput struct {
 	ID string `path:"id" format:"uuid"`
 }
 
+type attachmentInput struct {
+	ID           string `path:"id" format:"uuid"`
+	AttachmentID string `path:"attachment_id" format:"uuid"`
+}
+
 type detailOutput struct {
 	Body struct {
 		Item
-		Category    string  `json:"category"`
-		Description string  `json:"description"`
-		Replies     []Reply `json:"replies"`
+		Category    string       `json:"category"`
+		Description string       `json:"description"`
+		Replies     []Reply      `json:"replies"`
+		Attachments []Attachment `json:"attachments"`
 	}
 }
 
@@ -116,14 +129,41 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		if err != nil {
 			return nil, fail(err)
 		}
+		files, err := s.attachments(ctx, in.ID)
+		if err != nil {
+			return nil, fail(err)
+		}
 		out := &detailOutput{}
 		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt}
-        out.Body.Category, out.Body.Description = row.Category, row.Description
+		out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
 			out.Body.Replies = append(out.Body.Replies, Reply(r))
 		}
+		out.Body.Attachments = make([]Attachment, 0, len(files))
+		for _, f := range files {
+			out.Body.Attachments = append(out.Body.Attachments, Attachment{
+				ID: f.ID, ContentType: f.ContentType, SizeBytes: f.SizeBytes,
+			})
+		}
 		return out, nil
+	})
+
+	// Mengirim isi gambar lampiran. Jenis isi berasal dari database, bukan dari nama berkas.
+	huma.Get(api, "/v1/tickets/{id}/attachments/{attachment_id}", func(ctx context.Context, in *attachmentInput) (*huma.StreamResponse, error) {
+		data, contentType, err := s.attachmentFile(ctx, in.ID, in.AttachmentID)
+		if err != nil {
+			return nil, fail(err)
+		}
+		return &huma.StreamResponse{
+			Body: func(hctx huma.Context) {
+				hctx.SetHeader("Content-Type", contentType)
+				hctx.SetHeader("Content-Length", strconv.Itoa(len(data)))
+				hctx.SetHeader("Cache-Control", "private, max-age=86400")
+				hctx.SetHeader("X-Content-Type-Options", "nosniff")
+				_, _ = hctx.BodyWriter().Write(data)
+			},
+		}, nil
 	})
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
