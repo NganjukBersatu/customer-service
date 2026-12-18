@@ -3,8 +3,10 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
+import LogoutDialog from '../domains/auth/LogoutDialog.vue'
 
 const menuOpen = ref(false)
+const logoutDialog = ref<InstanceType<typeof LogoutDialog> | null>(null)
 let timer: number | undefined
 
 onMounted(() => {
@@ -53,14 +55,17 @@ const items = [
     </nav>
 
     <!-- Tombol Keluar belum berfungsi, dikerjakan saat login dibuat -->
-    <div class="out">
-      <button class="btn" type="button"><AppIcon name="log-out" />Keluar</button>
+       <div class="out">
+      <button class="btn" type="button" @click="logoutDialog?.open()">
+        <AppIcon name="log-out" />Keluar
+      </button>
     </div>
   </aside>
 
   <main>
     <RouterView />
   </main>
+  <LogoutDialog ref="logoutDialog" />
 </template>
 
 <style scoped>
