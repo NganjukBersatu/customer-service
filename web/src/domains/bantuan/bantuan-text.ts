@@ -107,4 +107,6 @@ export const BANTUAN_TEXT = {
   notifReply: 'CS membalas aduan Anda',
   notifResolved: 'Aduan ditandai selesai, mohon konfirmasi',
   notifRejected: 'Aduan ditolak',
+
+  notifClosed: 'Aduan ditutup otomatis karena tidak ada konfirmasi',
 }

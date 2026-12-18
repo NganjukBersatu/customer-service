@@ -125,6 +125,7 @@ var pushTitles = map[string]string{
 	"reply":    "CS membalas aduan Anda",
 	"resolved": "Aduan ditandai selesai, mohon konfirmasi",
 	"rejected": "Aduan ditolak",
+	"closed":   "Aduan ditutup otomatis",
 }
 
 // RunClientPush mengirim notifikasi klien yang baru, tiap 5 detik.

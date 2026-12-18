@@ -26,6 +26,7 @@ const labels: Record<string, string> = {
   reply: T.notifReply,
   resolved: T.notifResolved,
   rejected: T.notifRejected,
+  closed: T.notifClosed,
 }
 
 async function load(after = '') {
