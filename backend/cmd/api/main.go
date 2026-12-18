@@ -63,8 +63,15 @@ func run(logger *slog.Logger) error {
 	notification.RegisterPush(api, notifications, keys, logger)
 	go notifications.RunPush(ctx, keys, logger)
 	product.Register(api, product.NewStore(pool))
-	help.Register(api, help.NewStore(pool), logger)
+	helpStore := help.NewStore(pool)
+	help.Register(api, helpStore, logger)
+	go helpStore.RunClientPush(ctx, help.PushKeys{
+		Public:  keys.Public,
+		Private: keys.Private,
+		Subject: keys.Subject,
+	}, logger)
 
+	
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,
 		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(mux)),

@@ -144,3 +144,32 @@ export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDet
 export function reopenTicket(code: string, id: string, reason: string) {
   return api<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
 }
+
+
+export interface HelpNotification {
+  id: string
+  ticket_id: string
+  ticket_number: string
+  kind: 'reply' | 'resolved' | 'rejected'
+  is_read: boolean
+  created_at: string
+}
+
+export interface HelpNotificationPage {
+  items: HelpNotification[]
+  next_cursor: string
+  unread: number
+}
+
+export function fetchHelpNotifications(code: string, after: string): Promise<HelpNotificationPage> {
+  const qs = after ? `?after=${encodeURIComponent(after)}` : ''
+  return api<HelpNotificationPage>('GET', `${base(code)}/notifications${qs}`)
+}
+
+export function markHelpNotificationRead(code: string, id: string) {
+  return api<{ unread: number }>('POST', `${base(code)}/notifications/${id}/read`)
+}
+
+export function markAllHelpNotificationsRead(code: string) {
+  return api<{ unread: number }>('POST', `${base(code)}/notifications/read-all`)
+}

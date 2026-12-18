@@ -113,3 +113,13 @@
 .bantuan .bn-reply { border-left: 4px solid var(--action); padding: 4px 12px; margin-bottom: 12px; }
 
 .bantuan .bn-finish { margin-top: 20px; }
+
+/* notifikasi */
+.bantuan .bn-badge { background: var(--danger); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 12px; line-height: 18px; min-width: 18px; text-align: center; }
+.bantuan .bn-notif { list-style: none; padding: 0; margin: 20px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.bantuan .bn-notif li + li { border-top: 1px solid var(--line); }
+.bantuan .bn-notif button { display: flex; gap: 12px; width: 100%; padding: 16px; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bantuan .bn-notif button.unread { background: var(--selected); border-left-color: var(--action); }
+.bantuan .bn-notif button > span { display: grid; gap: 4px; justify-items: start; }
+.bantuan .bn-notif small { color: var(--muted); }
+.bantuan .bn-notif .tag { border: 1px solid var(--action); border-radius: 4px; padding: 2px 8px; color: var(--action); background: var(--surface); font-size: 12px; }

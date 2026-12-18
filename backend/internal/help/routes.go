@@ -134,6 +134,10 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 		Summary: "Klien mengunggah gambar lampiran", Tags: tags,
 		DefaultStatus: http.StatusCreated, MaxBodyBytes: maxImageBytes + 1<<20,
 	}, h.uploadAttachment)
+
+	h.registerNotifications(api, tags)
+
+	h.registerPush(api, tags)
 }
 
 func (h *handler) getProduct(ctx context.Context, in *productInput) (*productOutput, error) {
