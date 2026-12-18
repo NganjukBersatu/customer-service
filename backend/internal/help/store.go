@@ -21,6 +21,7 @@ var (
 	errTicketNotFixed  = errors.New("aduan belum ditandai diperbaiki")
 	errTicketClosed    = errors.New("aduan sudah ditutup")
 	errTooManyFiles    = errors.New("lampiran melebihi batas")
+	errCannotReopen    = errors.New("aduan tidak bisa dibuka kembali")
 )
 
 // DB adalah bagian dari *pgxpool.Pool yang dipakai paket ini.
@@ -62,6 +63,7 @@ type newTicket struct {
 type listParams struct {
 	Code, Status, Query string
 	Page, PerPage       int
+	History             bool
 }
 
 const ticketColumns = `t.id::text, t.ticket_number, t.title, t.category, t.priority,
@@ -127,6 +129,7 @@ func (s *Store) Create(ctx context.Context, n newTicket) (HelpCreated, error) {
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // List mengambil aduan satu produk, terbaru dulu.
+// History true: hanya closed dan rejected. False: yang masih aktif.
 func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, error) {
 	like := ""
 	if p.Query != "" {
@@ -135,17 +138,18 @@ func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, erro
 	const from = `FROM tickets t JOIN products p ON p.id = t.product_id
 		WHERE p.code = $1 AND t.deleted_at IS NULL
 		AND ($2::text = '' OR t.status = $2::text)
-		AND ($3::text = '' OR t.title ILIKE $3::text OR t.ticket_number ILIKE $3::text)`
+		AND ($3::text = '' OR t.title ILIKE $3::text OR t.ticket_number ILIKE $3::text)
+		AND (t.status IN ('closed', 'rejected')) = $4::boolean`
 
 	var total int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) `+from, p.Code, p.Status, like).Scan(&total); err != nil {
+	if err := s.db.QueryRow(ctx, `SELECT count(*) `+from, p.Code, p.Status, like, p.History).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
 	rows, err := s.db.Query(ctx,
 		`SELECT `+ticketColumns+` `+from+`
-		 ORDER BY t.created_at DESC, t.id DESC LIMIT $4 OFFSET $5`,
-		p.Code, p.Status, like, p.PerPage, (p.Page-1)*p.PerPage)
+		 ORDER BY t.created_at DESC, t.id DESC LIMIT $5 OFFSET $6`,
+		p.Code, p.Status, like, p.History, p.PerPage, (p.Page-1)*p.PerPage)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -162,7 +166,7 @@ func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, erro
 	return items, total, rows.Err()
 }
 
-// Close menutup aduan atas nama klien. Hanya aduan berstatus fixed yang bisa ditutup.
+// Close menutup aduan atas nama klien. Hanya aduan berstatus resolved yang bisa ditutup.
 func (s *Store) Close(ctx context.Context, code, id string) (HelpTicket, error) {
 	t, err := scanTicket(s.db.QueryRow(ctx,
 		`UPDATE tickets t
@@ -226,8 +230,49 @@ func (s *Store) AddAttachment(ctx context.Context, code, id, key, contentType st
 	case err != nil:
 		return "", err
 	case status == "closed" || status == "rejected":
-	    return "", errTicketClosed
+		return "", errTicketClosed
 	default:
 		return "", errTooManyFiles
+	}
+}
+
+// Ubah status dan simpan alasan klien dalam satu perintah SQL:
+// dua-duanya berhasil, atau dua-duanya batal.
+const reopenTicket = `
+WITH reopened AS (
+	UPDATE tickets t
+	SET status = 'in_progress', resolved_at = NULL, updated_at = now()
+	FROM products p
+	WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
+	  AND t.status = 'resolved' AND t.deleted_at IS NULL
+	RETURNING t.id
+)
+INSERT INTO replies (ticket_id, author, body)
+SELECT id, 'client', $3::text FROM reopened
+RETURNING ticket_id::text`
+
+// Reopen mengembalikan aduan resolved ke in_progress.
+func (s *Store) Reopen(ctx context.Context, code, id, reason string) error {
+	var ticketID string
+	err := s.db.QueryRow(ctx, reopenTicket, id, code, reason).Scan(&ticketID)
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+
+	// Tidak ada yang berubah: cari tahu sebabnya.
+	var status string
+	err = s.db.QueryRow(ctx,
+		`SELECT t.status FROM tickets t JOIN products p ON p.id = t.product_id
+		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL`, id, code,
+	).Scan(&status)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return errTicketNotFound
+	case err != nil:
+		return err
+	case status == "closed" || status == "rejected":
+		return errTicketClosed
+	default:
+		return errCannotReopen
 	}
 }

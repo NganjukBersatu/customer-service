@@ -1,0 +1,79 @@
+package help
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type HelpReply struct {
+	ID        string    `json:"id"`
+	Author    string    `json:"author"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type HelpTicketDetail struct {
+	HelpTicket
+	Description string      `json:"description"`
+	Replies     []HelpReply `json:"replies"`
+}
+
+type detailOutput struct{ Body HelpTicketDetail }
+
+// Detail mengambil satu aduan beserta balasannya, hanya untuk produk yang sesuai.
+func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, error) {
+	d := HelpTicketDetail{Replies: []HelpReply{}}
+
+	t, err := scanTicket(s.db.QueryRow(ctx,
+		`SELECT `+ticketColumns+`
+		 FROM tickets t JOIN products p ON p.id = t.product_id
+		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL`, id, code))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return d, errTicketNotFound
+	}
+	if err != nil {
+		return d, err
+	}
+	d.HelpTicket = t
+
+	if err := s.db.QueryRow(ctx,
+		`SELECT description FROM tickets WHERE id = $1::uuid`, id,
+	).Scan(&d.Description); err != nil {
+		return d, err
+	}
+
+	rows, err := s.db.Query(ctx,
+		`SELECT id::text, author, body, created_at FROM replies
+		 WHERE ticket_id = $1::uuid AND deleted_at IS NULL
+		 ORDER BY created_at, id`, id)
+	if err != nil {
+		return d, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var r HelpReply
+		if err := rows.Scan(&r.ID, &r.Author, &r.Body, &r.CreatedAt); err != nil {
+			return d, err
+		}
+		d.Replies = append(d.Replies, r)
+	}
+	return d, rows.Err()
+}
+
+func (h *handler) getTicket(ctx context.Context, in *closeInput) (*detailOutput, error) {
+	if !idPattern.MatchString(in.ID) {
+		return nil, h.fail(ctx, errTicketNotFound)
+	}
+	if _, err := h.store.Product(ctx, in.Code); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	d, err := h.store.Detail(ctx, in.Code, in.ID)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &detailOutput{Body: d}, nil
+}

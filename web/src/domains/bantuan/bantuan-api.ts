@@ -111,14 +111,36 @@ export function uploadAttachment(code: string, ticketId: string, file: File) {
 
 export function fetchHelpTickets(
   code: string,
-  params: { status: string; q: string; page: number },
+  params: { status: string; q: string; page: number; history: boolean },
 ): Promise<HelpTicketPage> {
   const qs = new URLSearchParams({ page: String(params.page) })
   if (params.status) qs.set('status', params.status)
   if (params.q) qs.set('q', params.q)
+  if (params.history) qs.set('history', 'true')
   return api<HelpTicketPage>('GET', `${base(code)}/tickets?${qs}`)
 }
 
 export function closeTicket(code: string, id: string): Promise<HelpTicket> {
   return api<HelpTicket>('POST', `${base(code)}/tickets/${id}/close`)
+}
+
+export interface HelpReply {
+  id: string
+  author: 'cs' | 'client'
+  body: string
+  created_at: string
+}
+
+export interface HelpTicketDetail extends HelpTicket {
+  description: string
+  replies: HelpReply[]
+}
+
+export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {
+  return api<HelpTicketDetail>('GET', `${base(code)}/tickets/${id}`)
+}
+
+
+export function reopenTicket(code: string, id: string, reason: string) {
+  return api<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
 }

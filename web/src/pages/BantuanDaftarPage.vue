@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
-import { errorMessage } from '../lib/api'
-import { ApiError } from '../lib/api'
+import { ApiError, errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import {
   STATUS_FILTERS,
@@ -15,7 +14,14 @@ import {
 } from '../domains/bantuan/bantuan-api'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 
+// history = true kalau halaman dibuka lewat route /riwayat
+const props = defineProps<{ history?: boolean }>()
 const product = inject(helpProductKey)!
+
+// Pilihan saringan status berbeda untuk Daftar dan Riwayat
+const filters = STATUS_FILTERS.filter(
+  (s) => !s.value || ['closed', 'rejected'].includes(s.value) === props.history,
+)
 
 const items = ref<HelpTicket[]>([])
 const total = ref(0)
@@ -52,12 +58,13 @@ async function load() {
       status: status.value,
       q: query.value.trim(),
       page: page.value,
+      history: props.history,
     })
     if (mine !== seq) return
     items.value = res.items
     total.value = res.total
     perPage.value = res.per_page
-    // Halaman kosong padahal masih ada data (mis. setelah menyaring): pindah ke halaman terakhir.
+    // Halaman kosong padahal masih ada data: pindah ke halaman terakhir.
     if (!res.items.length && res.total > 0 && page.value > 1) {
       page.value = Math.ceil(res.total / res.per_page)
       await load()
@@ -91,13 +98,11 @@ async function confirmClose() {
   closeError.value = ''
   try {
     const updated = await closeTicket(product.value.code, t.id)
-    const i = items.value.findIndex((x) => x.id === t.id)
-    if (i >= 0) items.value[i] = updated
     message.value = T.closed(updated.ticket_number)
     dlg.value?.close()
+    void load() // aduan yang ditutup pindah ke Riwayat
   } catch (e) {
     closeError.value = errorMessage(e)
-    // Data di layar sudah kedaluwarsa (mis. sudah ditutup otomatis): muat ulang.
     if (e instanceof ApiError && (e.status === 404 || e.status === 409)) void load()
   } finally {
     closing.value = false
@@ -126,8 +131,10 @@ onBeforeUnmount(() => clearTimeout(timer))
   <div>
     <div class="bn-bar">
       <div>
-        <h1>{{ T.listTitle }}</h1>
-        <p class="muted">{{ T.listSubtitle(product.name) }}</p>
+        <h1>{{ history ? T.tabHistory : T.listTitle }}</h1>
+        <p class="muted">
+          {{ history ? T.historySubtitle(product.name) : T.listSubtitle(product.name) }}
+        </p>
       </div>
       <RouterLink class="btn primary" :to="{ name: 'bantuan-buat', params: { code: product.code } }">
         <AppIcon name="plus" />{{ T.newTicket }}
@@ -140,7 +147,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       <div v-if="loadState !== 'failed' && (hasFilter || total > 0)" class="bn-tools">
         <input v-model="query" type="search" :aria-label="T.search" :placeholder="T.search" />
         <select v-model="status" :aria-label="T.filterStatus">
-          <option v-for="s in STATUS_FILTERS" :key="s.value" :value="s.value">{{ s.label }}</option>
+          <option v-for="s in filters" :key="s.value" :value="s.value">{{ s.label }}</option>
         </select>
       </div>
 
@@ -157,8 +164,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 
       <template v-else>
         <p v-if="!rows.length && !hasFilter" class="empty" role="status">
-          <b>{{ T.emptyTitle(product.name) }}</b><br />
-          {{ T.emptyHint }}
+          <b>{{ history ? T.emptyHistory(product.name) : T.emptyActive(product.name) }}</b><br />
+          {{ history ? T.emptyHistoryHint : T.emptyHint }}
         </p>
         <p v-else-if="!rows.length" class="empty" role="status">{{ T.noMatch }}</p>
 
@@ -171,7 +178,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <th>{{ T.colPriority }}</th>
                 <th>{{ T.colStatus }}</th>
                 <th>{{ T.colDate }}</th>
-                <th>{{ T.colAction }}</th>
+                <th v-if="!history">{{ T.colAction }}</th>
               </tr>
             </thead>
             <tbody>
@@ -179,7 +186,11 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td :data-label="T.colNumber"><span class="tkt">{{ r.t.ticket_number }}</span></td>
                 <td :data-label="T.colTitle">
                   <span class="bn-cell">
-                    {{ r.t.title }}
+                    <RouterLink
+                      :to="{ name: 'bantuan-detail', params: { code: product.code, id: r.t.id } }"
+                    >
+                      {{ r.t.title }}
+                    </RouterLink>
                     <small v-if="r.t.status === 'resolved' && r.t.auto_close_at" class="muted">
                       {{ T.autoClose(formatDate(r.t.auto_close_at)) }}
                     </small>
@@ -189,11 +200,18 @@ onBeforeUnmount(() => clearTimeout(timer))
                   <span class="st" :class="r.prio.css">{{ r.prio.label }}</span>
                 </td>
                 <td :data-label="T.colStatus">
-                  <span class="st" :class="r.view.css"><AppIcon :name="r.view.icon" />{{ r.view.label }}</span>
+                  <span class="st" :class="r.view.css">
+                    <AppIcon :name="r.view.icon" />{{ r.view.label }}
+                  </span>
                 </td>
                 <td :data-label="T.colDate">{{ formatDate(r.t.created_at) }}</td>
-                <td :data-label="T.colAction">
-                  <button v-if="r.t.status === 'resolved'" type="button" class="btn primary" @click="askClose(r.t)">
+                <td v-if="!history" :data-label="T.colAction">
+                  <button
+                    v-if="r.t.status === 'resolved'"
+                    type="button"
+                    class="btn primary"
+                    @click="askClose(r.t)"
+                  >
                     {{ T.finish }}
                   </button>
                 </td>
@@ -223,7 +241,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         <b class="tkt">{{ target.ticket_number }}</b>: {{ target.title }}
       </p>
       <p class="muted">{{ T.closeWarning }}</p>
-      <p v-if="closeError" class="err" role="alert"><AppIcon name="circle-alert" />{{ closeError }}</p>
+      <p v-if="closeError" class="err" role="alert">
+        <AppIcon name="circle-alert" />{{ closeError }}
+      </p>
       <div class="bn-actions">
         <button type="button" class="btn" @click="dlg?.close()">{{ T.cancel }}</button>
         <button type="button" class="btn primary" :disabled="closing" @click="confirmClose">
