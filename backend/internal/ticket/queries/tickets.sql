@@ -32,6 +32,19 @@ FROM replies
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;
 
+-- name: ListAttachments :many
+SELECT id::text AS id, content_type, size_bytes
+FROM attachments
+WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
+ORDER BY created_at, id;
+
+-- name: GetAttachment :one
+SELECT storage_key, content_type
+FROM attachments
+WHERE id = sqlc.arg(id)::text::uuid
+  AND ticket_id = sqlc.arg(ticket_id)::text::uuid
+  AND deleted_at IS NULL;
+
 -- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = sqlc.arg(status)::text,

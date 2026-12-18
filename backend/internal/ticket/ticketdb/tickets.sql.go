@@ -45,6 +45,31 @@ func (q *Queries) CreateReply(ctx context.Context, arg CreateReplyParams) (int64
 	return result.RowsAffected(), nil
 }
 
+const getAttachment = `-- name: GetAttachment :one
+SELECT storage_key, content_type
+FROM attachments
+WHERE id = $1::text::uuid
+  AND ticket_id = $2::text::uuid
+  AND deleted_at IS NULL
+`
+
+type GetAttachmentParams struct {
+	ID       string
+	TicketID string
+}
+
+type GetAttachmentRow struct {
+	StorageKey  string
+	ContentType string
+}
+
+func (q *Queries) GetAttachment(ctx context.Context, arg GetAttachmentParams) (GetAttachmentRow, error) {
+	row := q.db.QueryRow(ctx, getAttachment, arg.ID, arg.TicketID)
+	var i GetAttachmentRow
+	err := row.Scan(&i.StorageKey, &i.ContentType)
+	return i, err
+}
+
 const getTicket = `-- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
        t.priority, t.status, t.created_at, t.category, t.description
@@ -80,6 +105,39 @@ func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error
 		&i.Description,
 	)
 	return i, err
+}
+
+const listAttachments = `-- name: ListAttachments :many
+SELECT id::text AS id, content_type, size_bytes
+FROM attachments
+WHERE ticket_id = $1::text::uuid AND deleted_at IS NULL
+ORDER BY created_at, id
+`
+
+type ListAttachmentsRow struct {
+	ID          string
+	ContentType string
+	SizeBytes   int32
+}
+
+func (q *Queries) ListAttachments(ctx context.Context, ticketID string) ([]ListAttachmentsRow, error) {
+	rows, err := q.db.Query(ctx, listAttachments, ticketID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAttachmentsRow{}
+	for rows.Next() {
+		var i ListAttachmentsRow
+		if err := rows.Scan(&i.ID, &i.ContentType, &i.SizeBytes); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listProductNames = `-- name: ListProductNames :many

@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
 	"github.com/NganjukBersatu/customer-service/backend/internal/help"
@@ -21,6 +22,13 @@ import (
 )
 
 const shutdownTimeout = 10 * time.Second
+
+// publicRoutes adalah rute yang boleh dibuka tanpa login (halaman Bantuan klien dan cek hidup).
+// Entri berakhiran "/" cocok sebagai awalan. Semua rute lain wajib login.
+var publicRoutes = []string{
+	"/v1/ping",
+	"/v1/help/",
+}
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -49,6 +57,17 @@ func run(logger *slog.Logger) error {
 
 	mux := http.NewServeMux()
 	api := httpapi.New(mux)
+
+	authService, err := auth.NewService(pool, cfg.SessionIdle, cfg.SessionMax)
+	if err != nil {
+		return err
+	}
+	// Harus paling awal: middleware login hanya berlaku untuk rute yang didaftarkan sesudahnya.
+	auth.Register(api, authService, auth.Options{
+		CookieSecure:   cfg.CookieSecure,
+		PublicPrefixes: publicRoutes,
+	}, logger)
+
 	httpapi.RegisterPing(api)
 	tickets := ticket.NewService(pool)
 	go tickets.RunAutoClose(ctx, logger)
