@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { fetchMe, login, logout, type AuthUser } from './auth-api'
+import { changePassword, fetchMe, login, logout, updateUsername, type AuthUser } from './auth-api'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
@@ -28,10 +28,18 @@ export const useAuthStore = defineStore('auth', () => {
     clear()
   }
 
+  async function saveUsername(username: string): Promise<void> {
+    user.value = (await updateUsername(username)).user
+  }
+
+  async function savePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await changePassword(currentPassword, newPassword)
+  }
+
   function clear(): void {
     user.value = null
     checked.value = true
   }
 
-  return { user, restore, signIn, signOut, clear }
+  return { user, restore, signIn, signOut, saveUsername, savePassword, clear }
 })

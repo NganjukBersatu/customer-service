@@ -22,6 +22,7 @@ const items = [
   { label: 'Riwayat aduan', icon: 'history', to: '/cs/riwayat' },
   { label: 'Produk', icon: 'layout-grid', to: '/cs/products' },
   { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
+  { label: 'Profil', icon: 'user', to: '/cs/profil' },
 ]
 </script>
 
@@ -46,7 +47,9 @@ const items = [
       <template v-for="item in items" :key="item.label">
         <RouterLink v-if="item.to" :to="item.to" class="nav-link" @click="menuOpen = false">
           <AppIcon :name="item.icon" />{{ item.label }}
-          <span v-if="item.to === '/cs/notifikasi' && unreadCount" class="badge">{{ unreadCount }}</span>
+          <span v-if="item.to === '/cs/notifikasi' && unreadCount" class="badge">{{
+            unreadCount
+          }}</span>
         </RouterLink>
         <span v-else class="nav-link disabled" aria-disabled="true">
           <AppIcon :name="item.icon" />{{ item.label }}
@@ -55,7 +58,7 @@ const items = [
     </nav>
 
     <!-- Tombol Keluar belum berfungsi, dikerjakan saat login dibuat -->
-       <div class="out">
+    <div class="out">
       <button class="btn" type="button" @click="logoutDialog?.open()">
         <AppIcon name="log-out" />Keluar
       </button>
