@@ -142,4 +142,5 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 		out.Body.User = UserBody{ID: user.ID, Username: user.Username}
 		return out, nil
 	})
+	registerProfile(api, s, logger)
 }

@@ -39,6 +39,19 @@ const target = ref<HelpTicket | null>(null)
 const closing = ref(false)
 const closeError = ref('')
 
+// Hanya dipakai di tampilan mobile: id aduan yang rinciannya sedang dibuka.
+const expanded = ref<Set<string>>(new Set())
+
+function toggle(id: string) {
+  const next = new Set(expanded.value)
+  if (next.has(id)) {
+    next.delete(id)
+  } else {
+    next.add(id)
+  }
+  expanded.value = next
+}
+
 let seq = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -136,7 +149,10 @@ onBeforeUnmount(() => clearTimeout(timer))
           {{ history ? T.historySubtitle(product.name) : T.listSubtitle(product.name) }}
         </p>
       </div>
-      <RouterLink class="btn primary" :to="{ name: 'bantuan-buat', params: { code: product.code } }">
+      <RouterLink
+        class="btn primary"
+        :to="{ name: 'bantuan-buat', params: { code: product.code } }"
+      >
         <AppIcon name="plus" />{{ T.newTicket }}
       </RouterLink>
     </div>
@@ -157,7 +173,11 @@ onBeforeUnmount(() => clearTimeout(timer))
         <button type="button" class="btn" @click="load">{{ T.retry }}</button>
       </div>
 
-      <div v-else-if="loadState === 'loading' && firstLoad" class="banner in-progress" role="status">
+      <div
+        v-else-if="loadState === 'loading' && firstLoad"
+        class="banner in-progress"
+        role="status"
+      >
         <span class="spin"><AppIcon name="loader" /></span>
         <span>{{ T.loading }}</span>
       </div>
@@ -182,9 +202,11 @@ onBeforeUnmount(() => clearTimeout(timer))
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in rows" :key="r.t.id">
-                <td :data-label="T.colNumber"><span class="tkt">{{ r.t.ticket_number }}</span></td>
-                <td :data-label="T.colTitle">
+              <tr v-for="r in rows" :key="r.t.id" :class="{ open: expanded.has(r.t.id) }">
+                <td :data-label="T.colNumber" class="col-number">
+                  <span class="tkt">{{ r.t.ticket_number }}</span>
+                </td>
+                <td :data-label="T.colTitle" class="col-title">
                   <span class="bn-cell">
                     <RouterLink
                       :to="{ name: 'bantuan-detail', params: { code: product.code, id: r.t.id } }"
@@ -196,16 +218,23 @@ onBeforeUnmount(() => clearTimeout(timer))
                     </small>
                   </span>
                 </td>
-                <td :data-label="T.colPriority">
+                <td :data-label="T.colPriority" class="col-priority detail">
                   <span class="st" :class="r.prio.css">{{ r.prio.label }}</span>
                 </td>
-                <td :data-label="T.colStatus">
+                <td :data-label="T.colStatus" class="col-status">
                   <span class="st" :class="r.view.css">
                     <AppIcon :name="r.view.icon" />{{ r.view.label }}
                   </span>
                 </td>
-                <td :data-label="T.colDate">{{ formatDate(r.t.created_at) }}</td>
-                <td v-if="!history" :data-label="T.colAction">
+                <td :data-label="T.colDate" class="col-date detail">
+                  {{ formatDate(r.t.created_at) }}
+                </td>
+                <td
+                  v-if="!history"
+                  :data-label="T.colAction"
+                  class="col-action"
+                  :class="{ 'no-action': r.t.status !== 'resolved' }"
+                >
                   <button
                     v-if="r.t.status === 'resolved'"
                     type="button"
@@ -213,6 +242,19 @@ onBeforeUnmount(() => clearTimeout(timer))
                     @click="askClose(r.t)"
                   >
                     {{ T.finish }}
+                  </button>
+                </td>
+                <td class="toggle">
+                  <button
+                    type="button"
+                    class="btn"
+                    :aria-expanded="expanded.has(r.t.id)"
+                    @click="toggle(r.t.id)"
+                  >
+                    {{ expanded.has(r.t.id) ? T.hideDetails : T.showDetails }}
+                    <span class="chevron" :class="{ open: expanded.has(r.t.id) }">
+                      <AppIcon name="chevron-right" />
+                    </span>
                   </button>
                 </td>
               </tr>
@@ -253,3 +295,84 @@ onBeforeUnmount(() => clearTimeout(timer))
     </dialog>
   </div>
 </template>
+
+<style scoped>
+/* Tombol buka-tutup hanya ada di mobile. */
+.toggle {
+  display: none;
+}
+
+.chevron {
+  display: inline-flex;
+  transform: rotate(90deg);
+  transition: transform 0.2s;
+}
+
+.chevron.open {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bantuan tr {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Urutan tetap: ringkasan dan aksi selalu di atas rincian. */
+  .col-number {
+    order: 1;
+  }
+
+  .col-title {
+    order: 2;
+  }
+
+  .col-status {
+    order: 3;
+  }
+
+  .col-action {
+    order: 4;
+  }
+
+  .col-priority {
+    order: 5;
+  }
+
+  .col-date {
+    order: 6;
+  }
+
+  tr:not(.open) .detail {
+    display: none;
+  }
+
+  /* Baris Aksi yang kosong tidak perlu tampil. */
+  .no-action {
+    display: none;
+  }
+
+  .toggle {
+    display: flex;
+    order: 7;
+    padding-top: 8px;
+  }
+
+  .toggle::before {
+    content: none;
+  }
+
+  .toggle .btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    gap: 8px;
+  }
+}
+</style>

@@ -20,3 +20,14 @@ export function fetchMe(): Promise<SessionResponse> {
 export function logout(): Promise<void> {
   return api<void>('POST', '/v1/auth/logout')
 }
+
+export function updateUsername(username: string): Promise<SessionResponse> {
+  return api<SessionResponse>('PATCH', '/v1/auth/me', { username })
+}
+
+export function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  return api<void>('POST', '/v1/auth/me:changePassword', {
+    current_password: currentPassword,
+    new_password: newPassword,
+  })
+}

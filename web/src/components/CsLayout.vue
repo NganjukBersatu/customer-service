@@ -52,6 +52,7 @@ const groups = [
     items: [
       { label: 'Produk', icon: 'package', to: '/cs/products' },
       { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
+       { label: 'Profil', icon: 'user', to: '/cs/profil' },
     ],
   },
 ]

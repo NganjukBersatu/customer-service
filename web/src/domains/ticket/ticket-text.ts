@@ -11,6 +11,8 @@ export const TICKET_TEXT = {
   subject: 'Judul',
   priority: 'Prioritas',
   date: 'Tanggal',
+  showDetails: 'Tampilkan rincian',
+  hideDetails: 'Sembunyikan rincian',
   loading: 'Memuat daftar aduan…',
   failed: 'Daftar aduan tidak dapat dimuat. Periksa koneksi Anda, lalu coba lagi.',
   retry: 'Coba lagi',
