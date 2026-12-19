@@ -60,6 +60,8 @@ export const BANTUAN_TEXT = {
   colStatus: 'Status',
   colDate: 'Tanggal',
   colAction: 'Aksi',
+  showDetails: 'Tampilkan rincian',
+  hideDetails: 'Sembunyikan rincian',
   autoClose: (date: string) => `Ditutup otomatis pada ${date} jika tidak ada konfirmasi.`,
   finish: 'Selesaikan aduan',
   loading: 'Memuat daftar aduan...',
@@ -94,7 +96,6 @@ export const BANTUAN_TEXT = {
   emptyHistoryHint: 'Aduan yang sudah selesai atau ditolak akan tampil di sini.',
   backToHistory: 'Kembali ke Riwayat aduan',
   backToList: 'Kembali ke Daftar aduan',
-
 
   tabNotif: 'Notifikasi',
   notifTitle: 'Notifikasi',
