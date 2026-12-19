@@ -21,6 +21,27 @@ type Attachment struct {
 	DeletedAt   pgtype.Timestamptz
 }
 
+type ClientNotification struct {
+	ID           pgtype.UUID
+	ProductID    pgtype.UUID
+	TicketID     pgtype.UUID
+	TicketNumber string
+	Kind         string
+	ReadAt       pgtype.Timestamptz
+	CreatedAt    time.Time
+	PushedAt     pgtype.Timestamptz
+}
+
+type ClientPushSubscription struct {
+	ID        pgtype.UUID
+	ProductID pgtype.UUID
+	Endpoint  string
+	P256dhKey string
+	AuthKey   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Notification struct {
 	ID           pgtype.UUID
 	TicketID     pgtype.UUID
@@ -30,6 +51,7 @@ type Notification struct {
 	ReadAt       pgtype.Timestamptz
 	CreatedAt    time.Time
 	PushedAt     pgtype.Timestamptz
+	Kind         string
 }
 
 type Product struct {

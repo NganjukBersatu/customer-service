@@ -8,12 +8,15 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
+// NotificationItem harus punya urutan field yang sama dengan notificationdb.ListRow
+// karena dikonversi langsung di handler.
 type NotificationItem struct {
 	ID           string    `json:"id"`
 	TicketID     string    `json:"ticket_id"`
 	TicketNumber string    `json:"ticket_number"`
 	ProductName  string    `json:"product_name"`
 	Priority     string    `json:"priority"`
+	Kind         string    `json:"kind" enum:"new_ticket,reopened"`
 	IsRead       bool      `json:"is_read"`
 	CreatedAt    time.Time `json:"created_at"`
 }
