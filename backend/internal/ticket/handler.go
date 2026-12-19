@@ -41,7 +41,7 @@ type listInput struct {
 	Product string `query:"product"`
 	Search  string `query:"search" maxLength:"150"`
 	After   string `query:"after" format:"uuid"`
-	Limit   int32  `query:"limit" default:"50" minimum:"1" maximum:"100"`
+	Limit   int32  `query:"limit" default:"10" minimum:"1" maximum:"100"`
 }
 
 type listOutput struct {
