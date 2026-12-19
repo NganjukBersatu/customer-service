@@ -5,9 +5,29 @@ import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
 import LogoutDialog from '../domains/auth/LogoutDialog.vue'
 
-const menuOpen = ref(false)
+const STORAGE_KEY = 'cs-sidebar-collapsed'
+
+function readSaved() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+const menuOpen = ref(false) // menu di layar HP
+const collapsed = ref(readSaved()) // sidebar ringkas di layar lebar
 const logoutDialog = ref<InstanceType<typeof LogoutDialog> | null>(null)
 let timer: number | undefined
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  try {
+    localStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
+  } catch {
+    // penyimpanan browser tidak tersedia, pilihan hanya berlaku selama halaman terbuka
+  }
+}
 
 onMounted(() => {
   refreshUnread()
@@ -15,13 +35,25 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.clearInterval(timer))
 
-// to: null artinya halamannya belum dibuat
-const items = [
-  { label: 'Dashboard', icon: 'layout-dashboard', to: '/cs/dashboard' },
-  { label: 'Aduan', icon: 'inbox', to: '/cs/aduan' },
-  { label: 'Riwayat aduan', icon: 'history', to: '/cs/riwayat' },
-  { label: 'Produk', icon: 'layout-grid', to: '/cs/products' },
-  { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
+const groups = [
+  {
+    label: 'Ringkasan',
+    items: [{ label: 'Dashboard', icon: 'layout-dashboard', to: '/cs/dashboard' }],
+  },
+  {
+    label: 'Aduan',
+    items: [
+      { label: 'Aduan', icon: 'inbox', to: '/cs/aduan' },
+      { label: 'Riwayat aduan', icon: 'history', to: '/cs/riwayat' },
+    ],
+  },
+  {
+    label: 'Kelola',
+    items: [
+      { label: 'Produk', icon: 'package', to: '/cs/products' },
+      { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
+    ],
+  },
 ]
 </script>
 
@@ -39,30 +71,54 @@ const items = [
     <b>Customer Service</b>
   </header>
 
-  <aside class="side" :class="{ open: menuOpen }">
-    <span class="brand">Customer Service<small>Panel Mentor</small></span>
+  <aside class="side" :class="{ open: menuOpen, collapsed }">
+    <div class="brand">
+      <span class="brand-mini" aria-hidden="true">CS</span>
+      <span class="brand-full">Customer Service<small>Panel Mentor</small></span>
+      <button
+        class="btn toggle"
+        type="button"
+        :aria-label="collapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+        :aria-expanded="!collapsed"
+        @click="toggleCollapsed"
+      >
+        <AppIcon :name="collapsed ? 'chevron-right' : 'chevron-left'" />
+      </button>
+    </div>
 
     <nav aria-label="Menu utama">
-      <template v-for="item in items" :key="item.label">
-        <RouterLink v-if="item.to" :to="item.to" class="nav-link" @click="menuOpen = false">
-          <AppIcon :name="item.icon" />{{ item.label }}
-          <span v-if="item.to === '/cs/notifikasi' && unreadCount" class="badge">{{ unreadCount }}</span>
+      <div v-for="group in groups" :key="group.label" class="group">
+        <span class="group-label">{{ group.label }}</span>
+        <RouterLink
+          v-for="item in group.items"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+          :title="collapsed ? item.label : undefined"
+          @click="menuOpen = false"
+        >
+          <AppIcon :name="item.icon" />
+          <span class="label">{{ item.label }}</span>
+          <span v-if="item.to === '/cs/notifikasi' && unreadCount" class="badge">
+            {{ unreadCount }}<span class="sr"> belum dibaca</span>
+          </span>
         </RouterLink>
-        <span v-else class="nav-link disabled" aria-disabled="true">
-          <AppIcon :name="item.icon" />{{ item.label }}
-        </span>
-      </template>
+      </div>
     </nav>
 
-    <!-- Tombol Keluar belum berfungsi, dikerjakan saat login dibuat -->
-       <div class="out">
-      <button class="btn" type="button" @click="logoutDialog?.open()">
-        <AppIcon name="log-out" />Keluar
+    <div class="out">
+      <button
+        class="btn"
+        type="button"
+        :title="collapsed ? 'Keluar' : undefined"
+        @click="logoutDialog?.open()"
+      >
+        <AppIcon name="log-out" /><span class="label">Keluar</span>
       </button>
     </div>
   </aside>
 
-  <main>
+  <main :class="{ wide: collapsed }">
     <RouterView />
   </main>
   <LogoutDialog ref="logoutDialog" />
@@ -80,25 +136,65 @@ const items = [
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  transition: width 0.15s ease;
 }
 
 .brand {
-  font-size: 16px;
-  font-weight: 600;
-  display: block;
-  padding: 8px 8px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0 16px 8px;
   border-bottom: 3px solid var(--accent);
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
-.brand small {
+.brand-full {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.brand-full small {
   display: block;
   font-weight: 400;
   color: var(--muted);
   font-size: 12px;
 }
 
+.brand-mini {
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--action);
+  color: var(--surface);
+  font-weight: 600;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle {
+  flex: none;
+  min-height: 32px;
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.group + .group {
+  margin-top: 4px;
+}
+
+.group-label {
+  display: block;
+  padding: 12px 12px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .nav-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -115,11 +211,6 @@ const items = [
   box-shadow: inset 3px 0 var(--action);
 }
 
-.nav-link.disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .badge {
   margin-left: auto;
   min-width: 20px;
@@ -130,6 +221,15 @@ const items = [
   font-size: 12px;
   line-height: 20px;
   text-align: center;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .out {
@@ -149,10 +249,97 @@ const items = [
 main {
   margin-left: 232px;
   padding: 32px;
+  transition: margin-left 0.15s ease;
+}
+
+main.wide {
+  margin-left: 64px;
 }
 
 .topbar {
   display: none;
+}
+
+/* Sidebar ringkas (desain B): hanya di layar lebar */
+@media (min-width: 761px) {
+  .side.collapsed {
+    width: 64px;
+    padding: 16px 12px 0;
+    align-items: center;
+  }
+
+  .side.collapsed .brand {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 12px;
+    width: 100%;
+  }
+
+  .side.collapsed .brand-mini {
+    display: flex;
+  }
+
+  .side.collapsed .brand-full,
+  .side.collapsed .group-label {
+    display: none;
+  }
+
+  .side.collapsed nav {
+    width: 100%;
+  }
+
+  .side.collapsed .group + .group {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .side.collapsed .nav-link {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    margin: 0 auto 4px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .side.collapsed .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .side.collapsed .badge {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+
+  .side.collapsed .out {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  .side.collapsed .out .btn {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side,
+  main {
+    transition: none;
+  }
 }
 
 @media (max-width: 760px) {
@@ -179,7 +366,12 @@ main {
     width: 100%;
   }
 
-  main {
+  .toggle {
+    display: none;
+  }
+
+  main,
+  main.wide {
     margin: 0;
     padding: 16px;
   }
