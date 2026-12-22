@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, reactive, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
+import FilePreview from '../components/FilePreview.vue'
+import ImageEditor from '../components/ImageEditor.vue'
 import { errorMessage } from '../lib/api'
 import {
   CATEGORIES,
   DESC_MAX,
-  MAX_BYTES,
   MAX_FILES,
   PRIORITIES,
   TITLE_MAX,
@@ -43,6 +44,9 @@ const errors = reactive<Record<FieldKey, string>>({
 const files = ref<File[]>([])
 const fileNotes = ref<string[]>([])
 const fileInput = ref<HTMLInputElement | null>(null)
+const replaceInput = ref<HTMLInputElement | null>(null)
+const replaceIndex = ref(-1)
+const editIndex = ref(-1)
 const dragging = ref(false)
 const showSummary = ref(false)
 const summaryEl = ref<HTMLElement | null>(null)
@@ -70,13 +74,18 @@ function sizeText(bytes: number): string {
   return `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB`
 }
 
+// Mengembalikan pesan penolakan, atau teks kosong kalau file diterima.
+function fileProblem(f: File): string {
+  if (!['image/jpeg', 'image/png'].includes(f.type)) return T.fileType(f.name)
+  return ''
+}
+
 function addFiles(list: ArrayLike<File>) {
   fileNotes.value = []
   for (const f of Array.from(list)) {
-    if (!['image/jpeg', 'image/png'].includes(f.type)) {
-      fileNotes.value.push(T.fileType(f.name))
-    } else if (f.size > MAX_BYTES) {
-      fileNotes.value.push(T.fileSize(f.name))
+    const problem = fileProblem(f)
+    if (problem) {
+      fileNotes.value.push(problem)
     } else if (files.value.length >= MAX_FILES) {
       fileNotes.value.push(T.fileLimit)
       break
@@ -86,10 +95,40 @@ function addFiles(list: ArrayLike<File>) {
   }
 }
 
+// Mengganti satu gambar di posisi yang sama.
+function setFile(index: number, f: File) {
+  const problem = fileProblem(f)
+  fileNotes.value = problem ? [problem] : []
+  if (!problem) files.value.splice(index, 1, f)
+}
+
 function onPick(e: Event) {
   const input = e.target as HTMLInputElement
   addFiles(input.files ?? [])
   input.value = ''
+}
+
+function askReplace(index: number) {
+  replaceIndex.value = index
+  replaceInput.value?.click()
+}
+
+function onReplace(e: Event) {
+  const input = e.target as HTMLInputElement
+  const f = input.files?.[0]
+  if (f && replaceIndex.value >= 0) setFile(replaceIndex.value, f)
+  input.value = ''
+}
+
+function onEdited(f: File) {
+  setFile(editIndex.value, f)
+  editIndex.value = -1
+}
+
+function onEditorReplace() {
+  const index = editIndex.value
+  editIndex.value = -1
+  askReplace(index)
 }
 
 function onDrop(e: DragEvent) {
@@ -289,16 +328,25 @@ function startOver() {
               <AppIcon name="upload" />{{ T.addImage }}
             </button>
             <input id="bn-file" ref="fileInput" type="file" accept="image/jpeg,image/png" multiple hidden @change="onPick" />
+            <input ref="replaceInput" type="file" accept="image/jpeg,image/png" hidden @change="onReplace" />
           </div>
           <ul class="bn-files" aria-live="polite">
-            <li v-for="(f, i) in files" :key="f.name + i">
+            <li v-for="(f, i) in files" :key="f.name + i" class="file-row">
               <span class="name">
-                <AppIcon name="image" />{{ f.name }}
+                <FilePreview :file="f" />{{ f.name }}
                 <small class="muted">{{ sizeText(f.size) }}</small>
               </span>
-              <button type="button" class="btn" :aria-label="T.removeFile(f.name)" @click="removeFile(i)">
-                <AppIcon name="x" />
-              </button>
+              <span class="file-actions">
+                <button type="button" class="btn" :aria-label="`Edit ${f.name}`" @click="editIndex = i">
+                  Edit
+                </button>
+                <button type="button" class="btn" :aria-label="`Ganti ${f.name}`" @click="askReplace(i)">
+                  Ganti
+                </button>
+                <button type="button" class="btn" :aria-label="T.removeFile(f.name)" @click="removeFile(i)">
+                  <AppIcon name="x" />
+                </button>
+              </span>
             </li>
             <li v-for="n in fileNotes" :key="n" class="err">
               <AppIcon name="circle-alert" />{{ n }}
@@ -320,6 +368,23 @@ function startOver() {
           </RouterLink>
         </div>
       </form>
+
+      <ImageEditor
+        v-if="editIndex >= 0 && files[editIndex]"
+        :file="files[editIndex]!"
+        @save="onEdited"
+        @replace="onEditorReplace"
+        @cancel="editIndex = -1"
+      />
     </template>
   </div>
 </template>
+
+<style scoped>
+.file-actions { display: flex; gap: 8px; }
+
+@media (max-width: 760px) {
+  .file-row { flex-wrap: wrap; }
+  .file-actions { width: 100%; justify-content: flex-end; }
+}
+</style>

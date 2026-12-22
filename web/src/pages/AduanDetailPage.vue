@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDate, formatDateTime } from '../foundation/format-date'
-import { STATUS_META } from '../lib/status'
+import AduanBadge from '../components/AduanBadge.vue'
 import {
   attachmentUrl,
   fetchTicket,
@@ -51,12 +51,12 @@ onMounted(load)
     <template v-else>
       <p class="number">{{ ticket.ticket_number }}</p>
       <h1>{{ ticket.title }}</h1>
-      <span class="st" :class="STATUS_META[ticket.status].css">
-        <AppIcon :name="STATUS_META[ticket.status].icon" />{{ STATUS_META[ticket.status].label }}
-      </span>
+      <div class="badges">
+        <AduanBadge :value="PRIORITY_META[ticket.priority].label.toLowerCase()" />
+        <AduanBadge :value="ticket.status" />
+      </div>
       <p class="muted">
-        {{ ticket.product_name }}, {{ ticket.category }}, prioritas
-        {{ PRIORITY_META[ticket.priority].label.toLowerCase() }}, {{ formatDate(ticket.created_at) }}
+        {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
       </p>
 
       <ol class="steps">
@@ -122,4 +122,5 @@ h2 { margin: 24px 0 12px; font-size: 16px; }
 .gallery a { display: block; line-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .gallery a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .gallery img { width: 160px; height: 120px; object-fit: cover; }
+.badges { display: flex; flex-wrap: wrap; gap: 12px; }
 </style>

@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../../components/AppIcon.vue'
+import AduanBadge from '../../components/AduanBadge.vue'
 import { formatDate } from '../../foundation/format-date'
-import { STATUS_META } from '../../lib/status'
 import { PRIORITY_META, type Ticket } from './ticket-api'
 import { TICKET_TEXT as text } from './ticket-text'
 
@@ -21,6 +21,14 @@ function toggle(id: string) {
   }
   expanded.value = next
 }
+
+// Disorot hanya kalau prioritas tinggi dan aduannya belum selesai.
+function isUrgent(t: Ticket) {
+  return (
+    PRIORITY_META[t.priority].label === 'Tinggi' &&
+    (t.status === 'waiting' || t.status === 'in_progress')
+  )
+}
 </script>
 
 <template>
@@ -37,21 +45,21 @@ function toggle(id: string) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="t in tickets" :key="t.id" :class="{ open: expanded.has(t.id) }">
+        <tr
+          v-for="t in tickets"
+          :key="t.id"
+          :class="{ open: expanded.has(t.id), urgent: isUrgent(t) }"
+        >
           <td :data-label="text.number" class="number">{{ t.ticket_number }}</td>
           <td :data-label="text.subject" class="col-subject">
             <RouterLink :to="`/cs/aduan/${t.id}`">{{ t.title }}</RouterLink>
           </td>
           <td :data-label="text.product" class="col-product detail">{{ t.product_name }}</td>
           <td :data-label="text.priority" class="col-priority detail">
-            <span class="st" :class="PRIORITY_META[t.priority].css">
-              {{ PRIORITY_META[t.priority].label }}
-            </span>
+            <AduanBadge :value="PRIORITY_META[t.priority].label.toLowerCase()" />
           </td>
           <td :data-label="text.status" class="col-status">
-            <span class="st" :class="STATUS_META[t.status].css">
-              <AppIcon :name="STATUS_META[t.status].icon" />{{ STATUS_META[t.status].label }}
-            </span>
+            <AduanBadge :value="t.status" />
           </td>
           <td :data-label="text.date" class="col-date detail">{{ formatDate(t.created_at) }}</td>
           <td class="toggle">
@@ -116,6 +124,19 @@ th {
   transform: rotate(-90deg);
 }
 
+/* Sorotan aduan prioritas tinggi yang belum selesai. */
+.urgent td {
+  background: #fef2f2;
+}
+
+.urgent td:first-child {
+  box-shadow: inset 4px 0 0 #b91c1c;
+}
+
+.urgent .col-subject a {
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chevron {
     transition: none;
@@ -139,6 +160,15 @@ th {
     border-radius: 8px;
     padding: 8px 12px;
     margin-bottom: 12px;
+  }
+
+  tr.urgent {
+    background: #fef2f2;
+    border-left: 4px solid #b91c1c;
+  }
+
+  .urgent td:first-child {
+    box-shadow: none;
   }
 
   td {

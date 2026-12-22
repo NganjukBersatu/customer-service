@@ -26,11 +26,9 @@ export const BANTUAN_TEXT = {
   priorityHint:
     'Pilih sesuai kondisi sebenarnya. Prioritas membantu CS menentukan urutan pengerjaan.',
   attachment: 'Lampiran gambar (opsional)',
-  dropHint: 'Seret gambar ke sini. Maksimal 5 gambar JPG atau PNG, masing-masing 10 MB.',
-  addImage: 'Tambah gambar',
+  dropHint: 'Seret gambar ke sini. Maksimal 5 gambar JPG atau PNG.',  addImage: 'Tambah gambar',
   removeFile: (name: string) => `Hapus ${name}`,
   fileType: (name: string) => `${name} ditolak. Hanya gambar JPG atau PNG yang diterima.`,
-  fileSize: (name: string) => `${name} ditolak. Ukuran gambar maksimal 10 MB.`,
   fileLimit: 'Lampiran maksimal 5 gambar. Gambar selebihnya tidak ditambahkan.',
   errCategory: 'Pilih kategori masalah.',
   errTitle: 'Tulis judul singkat masalahnya.',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
+import AduanBadge from '../components/AduanBadge.vue'
 import { ApiError, errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import {
@@ -222,12 +223,13 @@ onBeforeUnmount(() => clearTimeout(timer))
                   </span>
                 </td>
                 <td :data-label="T.colPriority" class="col-priority detail">
-                  <span class="st" :class="r.prio.css">{{ r.prio.label }}</span>
+                  <AduanBadge :value="r.prio.label.toLowerCase()" />
                 </td>
                 <td :data-label="T.colStatus" class="col-status">
-                  <span class="st" :class="r.view.css">
-                    <AppIcon :name="r.view.icon" />{{ r.view.label }}
-                  </span>
+                  <AduanBadge
+                    :value="r.t.status"
+                    :label="r.t.status === 'resolved' || r.t.status === 'closed' ? r.view.label : ''"
+                  />
                 </td>
                 <td :data-label="T.colDate" class="col-date detail">
                   {{ formatDate(r.t.created_at) }}
@@ -301,83 +303,32 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 /* Tombol buka-tutup hanya ada di mobile. */
-.toggle {
-  display: none;
-}
-
-.chevron {
-  display: inline-flex;
-  transform: rotate(90deg);
-  transition: transform 0.2s;
-}
-
-.chevron.open {
-  transform: rotate(-90deg);
-}
+.toggle { display: none; }
+.chevron { display: inline-flex; transform: rotate(90deg); transition: transform 0.2s; }
+.chevron.open { transform: rotate(-90deg); }
 
 @media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
+  .chevron { transition: none; }
 }
 
 @media (max-width: 760px) {
-  .bantuan tr {
-    display: flex;
-    flex-direction: column;
-  }
+  .bantuan tr { display: flex; flex-direction: column; }
 
-  /* Tertutup: nomor, judul, status, lalu tombol rincian.
-     Terbuka: ditambah aksi, prioritas, dan tanggal. */
-  .col-number {
-    order: 1;
-  }
+  /* Urutan tetap: ringkasan dan aksi selalu di atas rincian. */
+  .col-number { order: 1; }
+  .col-title { order: 2; }
+  .col-status { order: 3; }
+  .col-action { order: 4; }
+  .col-priority { order: 5; }
+  .col-date { order: 6; }
 
-  .col-title {
-    order: 2;
-  }
+  tr:not(.open) .detail { display: none; }
 
-  .col-status {
-    order: 3;
-  }
+  /* Baris Aksi yang kosong tidak perlu tampil. */
+   tr .no-action { display: none; }
 
-  .col-action {
-    order: 4;
-  }
-
-  .col-priority {
-    order: 5;
-  }
-
-  .col-date {
-    order: 6;
-  }
-
-  /* Semua yang bertanda .detail disembunyikan saat tertutup. */
-  tr:not(.open) .detail {
-    display: none;
-  }
-
-  /* Baris Aksi yang kosong tidak perlu tampil, walau sedang terbuka. */
-  tr .no-action {
-    display: none;
-  }
-
-  .toggle {
-    display: flex;
-    order: 7;
-    padding-top: 8px;
-  }
-
-  .toggle::before {
-    content: none;
-  }
-
-  .toggle .btn {
-    width: 100%;
-    min-height: 44px;
-    justify-content: center;
-    gap: 8px;
-  }
+  .toggle { display: flex; order: 7; padding-top: 8px; }
+  .toggle::before { content: none; }
+  .toggle .btn { width: 100%; min-height: 44px; justify-content: center; gap: 8px; }
 }
 </style>
