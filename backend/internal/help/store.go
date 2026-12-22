@@ -148,7 +148,7 @@ func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, erro
 
 	rows, err := s.db.Query(ctx,
 		`SELECT `+ticketColumns+` `+from+`
-		 ORDER BY t.created_at DESC, t.id DESC LIMIT $5 OFFSET $6`,
+		 ORDER BY t.priority_rank, t.created_at DESC, t.id DESC LIMIT $5 OFFSET $6`,
 		p.Code, p.Status, like, p.History, p.PerPage, (p.Page-1)*p.PerPage)
 	if err != nil {
 		return nil, 0, err
