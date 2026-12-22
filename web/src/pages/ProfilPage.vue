@@ -205,6 +205,8 @@ h2 {
 }
 
 .head {
+  display: flex;
+  align-items: center;
   gap: 20px;
 }
 
