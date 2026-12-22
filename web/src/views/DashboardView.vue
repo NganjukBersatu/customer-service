@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
+import AduanBadge from '../components/AduanBadge.vue'
 import TicketTable from '../domains/ticket/TicketTable.vue'
 import { fetchTickets, type Ticket } from '../domains/ticket/ticket-api'
 import { listProducts, type Product } from '../lib/products'
@@ -119,10 +120,10 @@ const productRows = computed(() =>
       (t) => t.product_name === p.name && t.status === 'in_progress',
     ).length
     const badge = waiting
-      ? { css: STATUS_META.waiting.css, icon: STATUS_META.waiting.icon, text: `${waiting} belum ditangani` }
+      ? { value: 'waiting', text: `${waiting} belum ditangani` }
       : active
-        ? { css: STATUS_META.in_progress.css, icon: STATUS_META.in_progress.icon, text: `${active} aduan aktif` }
-        : { css: STATUS_META.resolved.css, icon: STATUS_META.resolved.icon, text: 'Normal' }
+        ? { value: 'in_progress', text: `${active} aduan aktif` }
+        : { value: 'resolved', text: 'Normal' }
     return { id: p.id, name: p.name, total: p.ticket_total, badge }
   }),
 )
@@ -158,9 +159,7 @@ onMounted(load)
 
     <div class="stats">
       <RouterLink v-for="s in STATUS_ORDER" :key="s" class="card stat" :to="statTarget(s)">
-        <span class="st" :class="STATUS_META[s].css">
-          <AppIcon :name="STATUS_META[s].icon" />{{ STATUS_META[s].label }}
-        </span>
+        <AduanBadge :value="s" />
         <b>{{ statCount(s) }}</b>
         <small class="muted">Semua periode, lihat daftarnya</small>
       </RouterLink>
@@ -193,9 +192,7 @@ onMounted(load)
             <b>{{ p.name }}</b><br />
             <small class="muted">{{ p.total }} aduan seluruhnya</small>
           </span>
-          <span class="st" :class="p.badge.css">
-            <AppIcon :name="p.badge.icon" />{{ p.badge.text }}
-          </span>
+          <AduanBadge :value="p.badge.value" :label="p.badge.text" />
         </li>
       </ul>
       <p v-else class="empty" role="status"><b>Belum ada produk.</b></p>
@@ -204,43 +201,15 @@ onMounted(load)
 </template>
 
 <style scoped>
-h2 {
-  margin: 0 0 16px;
-  font-size: 16px;
-}
-
-section.card {
-  margin-top: 20px;
-}
-
-.state {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.retry {
-  margin-left: auto;
-}
-
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+h2 { margin: 0 0 16px; font-size: 16px; }
+section.card { margin-top: 20px; }
+.state { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.retry { margin-left: auto; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
+  .spin { animation: none; }
 }
-
 .banner {
   display: flex;
   gap: 12px;
@@ -253,57 +222,21 @@ section.card {
   border-radius: 8px;
   background: var(--surface);
 }
-
-.banner span {
-  color: var(--text);
-  font-weight: 500;
-}
-
-.banner .btn {
-  margin-left: auto;
-}
-
+.banner span { color: var(--text); font-weight: 500; }
+.banner .btn { margin-left: auto; }
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin-top: 20px;
 }
-
-.stats .card {
-  margin: 0;
-}
-
-.stat {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.stat b {
-  display: block;
-  margin-top: 4px;
-  font-size: 28px;
-  line-height: 36px;
-}
-
-.stat .st {
-  margin-bottom: 4px;
-}
-
-.note {
-  margin: 8px 0 0;
-}
-
-.more {
-  margin: 12px 0 0;
-}
-
-.prod-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
+.stats .card { margin: 0; }
+.stat { color: var(--text); text-decoration: none; }
+.stat b { display: block; margin-top: 4px; font-size: 28px; line-height: 36px; }
+.stat .badge { margin-bottom: 4px; }
+.note { margin: 8px 0 0; }
+.more { margin: 12px 0 0; }
+.prod-list { margin: 0; padding: 0; list-style: none; }
 .prod-list li {
   display: flex;
   justify-content: space-between;
@@ -312,15 +245,8 @@ section.card {
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
-
-.prod-list li:last-child {
-  border-bottom: 0;
-}
-
+.prod-list li:last-child { border-bottom: 0; }
 @media (max-width: 760px) {
-  .stats {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
+  .stats { grid-template-columns: 1fr; gap: 12px; }
 }
 </style>
