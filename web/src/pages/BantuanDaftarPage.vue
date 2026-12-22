@@ -213,7 +213,10 @@ onBeforeUnmount(() => clearTimeout(timer))
                     >
                       {{ r.t.title }}
                     </RouterLink>
-                    <small v-if="r.t.status === 'resolved' && r.t.auto_close_at" class="muted">
+                    <small
+                      v-if="r.t.status === 'resolved' && r.t.auto_close_at"
+                      class="muted detail"
+                    >
                       {{ T.autoClose(formatDate(r.t.auto_close_at)) }}
                     </small>
                   </span>
@@ -232,7 +235,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td
                   v-if="!history"
                   :data-label="T.colAction"
-                  class="col-action"
+                  class="col-action detail"
                   :class="{ 'no-action': r.t.status !== 'resolved' }"
                 >
                   <button
@@ -324,7 +327,8 @@ onBeforeUnmount(() => clearTimeout(timer))
     flex-direction: column;
   }
 
-  /* Urutan tetap: ringkasan dan aksi selalu di atas rincian. */
+  /* Tertutup: nomor, judul, status, lalu tombol rincian.
+     Terbuka: ditambah aksi, prioritas, dan tanggal. */
   .col-number {
     order: 1;
   }
@@ -349,12 +353,13 @@ onBeforeUnmount(() => clearTimeout(timer))
     order: 6;
   }
 
+  /* Semua yang bertanda .detail disembunyikan saat tertutup. */
   tr:not(.open) .detail {
     display: none;
   }
 
-  /* Baris Aksi yang kosong tidak perlu tampil. */
-  .no-action {
+  /* Baris Aksi yang kosong tidak perlu tampil, walau sedang terbuka. */
+  tr .no-action {
     display: none;
   }
 
