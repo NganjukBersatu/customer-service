@@ -36,7 +36,7 @@ async function enable() {
     active.value = true
   } catch (error) {
     console.error(error)
-    message.value = 'Popup notifikasi gagal diaktifkan.'
+    message.value = 'Notifikasi perangkat gagal diaktifkan.'
   }
 }
 
@@ -46,10 +46,48 @@ onMounted(() => {
 </script>
 
 <template>
-  <div>
-    <p v-if="!supported" class="muted">Browser ini tidak mendukung popup notifikasi.</p>
-    <p v-else-if="active" class="muted">Popup notifikasi aktif.</p>
-    <button v-else class="btn" type="button" @click="enable">Aktifkan popup notifikasi</button>
-    <p v-if="message" class="err" role="alert">{{ message }}</p>
+  <div class="bn-push-wrap">
+    <p v-if="!supported" class="bn-push-note">Browser ini tidak mendukung notifikasi perangkat.</p>
+    <p v-else-if="active" class="bn-push-note">Notifikasi perangkat aktif.</p>
+    <button v-else class="bn-push-btn" type="button" @click="enable">
+      Aktifkan notifikasi perangkat
+    </button>
+    <p v-if="message" class="bn-push-err" role="alert">{{ message }}</p>
   </div>
 </template>
+
+<style scoped>
+.bn-push-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #2f5f9e;
+  border-radius: 8px;
+  background: #fff;
+  color: #2f5f9e;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bn-push-btn:hover {
+  background: #eef4fb;
+}
+
+.bn-push-note {
+  margin: 0;
+  font-size: 14px;
+  color: #475569;
+}
+
+.bn-push-err {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #c0392b;
+}
+</style>
