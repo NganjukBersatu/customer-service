@@ -1,6 +1,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import { api } from '../../lib/api'
 import type { TicketPriority } from '../ticket/ticket-api'
+import { shrinkImage } from './image-resize'
 
 export type { TicketPriority }
 export type ClientStatus = 'waiting' | 'in_progress' | 'resolved' | 'rejected' | 'closed'
@@ -103,9 +104,9 @@ export function createTicket(code: string, key: string, body: NewTicketBody) {
   })
 }
 
-export function uploadAttachment(code: string, ticketId: string, file: File) {
+export async function uploadAttachment(code: string, ticketId: string, file: File) {
   const form = new FormData()
-  form.append('file', file)
+  form.append('file', await shrinkImage(file, MAX_BYTES))
   return api<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments`, form)
 }
 
