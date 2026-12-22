@@ -2,6 +2,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
+import AduanBadge from '../components/AduanBadge.vue'
 import { errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import {
@@ -102,7 +103,7 @@ watch(() => route.params.id, load, { immediate: true })
 
 <template>
   <div>
-       <RouterLink
+    <RouterLink
       class="bn-back"
       :to="{ name: inHistory ? 'bantuan-riwayat' : 'bantuan-daftar', params: { code: product.code } }"
     >
@@ -120,15 +121,18 @@ watch(() => route.params.id, load, { immediate: true })
     <article v-else class="card bn-detail">
       <span class="tkt muted">{{ ticket.ticket_number }}</span>
       <h1>{{ ticket.title }}</h1>
-      <div class="bn-btns">
-        <span class="st" :class="statusView(ticket).css">
-          <AppIcon :name="statusView(ticket).icon" />{{ statusView(ticket).label }}
-        </span>
-        <span class="st" :class="PRIORITY_META[ticket.priority].css">
-          {{ PRIORITY_META[ticket.priority].label }}
-        </span>
-        <span class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</span>
+            <div class="bn-btns">
+        <AduanBadge :value="PRIORITY_META[ticket.priority].label.toLowerCase()" />
+        <AduanBadge
+          :value="ticket.status"
+          :label="
+            ticket.status === 'resolved' || ticket.status === 'closed'
+              ? statusView(ticket).label
+              : ''
+          "
+        />
       </div>
+      <p class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
 
       <ol class="bn-steps">
         <li
@@ -144,7 +148,7 @@ watch(() => route.params.id, load, { immediate: true })
       <h2>Isi aduan</h2>
       <p class="bn-text">{{ ticket.description }}</p>
 
-            <div v-if="ticket.attachments.length" class="bn-imgs">
+      <div v-if="ticket.attachments.length" class="bn-imgs">
         <a
           v-for="(img, i) in ticket.attachments"
           :key="img.id"
