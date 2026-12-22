@@ -57,7 +57,11 @@ export const attachmentUrl = (ticketId: string, attachmentId: string) =>
 
 export async function saveFollowUp(
   id: string,
-  body: { status: TicketStatus; reply: string },
+    body: {
+    status: TicketStatus
+    reply: string
+    announce?: { level: string; title: string; body: string }
+  },
 ) {
   await request(`/v1/tickets/${id}`, {
     method: 'PATCH',

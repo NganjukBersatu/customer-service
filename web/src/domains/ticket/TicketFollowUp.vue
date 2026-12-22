@@ -8,6 +8,8 @@ const props = defineProps<{ ticket: TicketDetail }>()
 const emit = defineEmits<{ saved: [] }>()
 const status = ref<string>(props.ticket.status)
 const reply = ref('')
+const announce = ref(false)
+const announcement = ref({ level: 'partial', title: '', body: '' })
 const message = ref('')
 const error = ref('')
 
@@ -24,12 +26,19 @@ async function save() {
     error.value = 'Tulis tanggapan untuk pelapor sebelum menyimpan status ini.'
     return
   }
+  const publish = status.value === 'resolved' && announce.value
+  if (publish && !announcement.value.title.trim()) {
+    error.value = 'Tulis judul pengumuman.'
+    return
+  }
   try {
     await saveFollowUp(props.ticket.id, {
       status: status.value as TicketDetail['status'],
       reply: reply.value,
+      announce: publish ? announcement.value : undefined,
     })
     reply.value = ''
+    announce.value = false
     message.value = 'Perubahan disimpan.'
     emit('saved')
   } catch {
@@ -45,6 +54,28 @@ async function save() {
     Tanggapan untuk pelapor
     <textarea v-model="reply" maxlength="5000" rows="5"></textarea>
   </label>
+  <template v-if="status === 'resolved'">
+    <label class="check field-gap">
+      <input v-model="announce" type="checkbox" /> Umumkan ke publik
+    </label>
+    <template v-if="announce">
+      <label class="field-gap">
+        Tingkat gangguan
+        <select v-model="announcement.level">
+          <option value="partial">Terganggu sebagian</option>
+          <option value="down">Mati total</option>
+        </select>
+      </label>
+      <label class="field-gap">
+        Judul pengumuman
+        <input v-model="announcement.title" maxlength="150" />
+      </label>
+      <label class="field-gap">
+        Keterangan untuk publik
+        <textarea v-model="announcement.body" maxlength="2000" rows="3"></textarea>
+      </label>
+    </template>
+  </template>
   <p v-if="error" class="rejected" role="alert">{{ error }}</p>
   <p v-if="message" class="resolved" role="status">{{ message }}</p>
   <button class="btn primary" type="button" @click="save">Simpan perubahan</button>
@@ -54,6 +85,14 @@ async function save() {
 h2 { margin: 24px 0 12px; font-size: 16px; }
 .field-gap { margin-bottom: 16px; }
 label { display: grid; gap: 4px; font-weight: 600; }
+select,
+input:not([type='checkbox']) {
+  padding: 10px 12px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  font: inherit;
+}
+.check { display: flex; align-items: center; gap: 8px; }
 textarea {
   width: 100%;
   min-height: 120px;

@@ -51,6 +51,11 @@ const router = createRouter({
           name: 'cs-profil',
           component: () => import('../pages/ProfilPage.vue'),
         },
+        {
+          path: 'pengumuman',
+          name: 'cs-pengumuman',
+          component: () => import('../pages/PengumumanPage.vue'),
+        },
       ],
     },
     {
@@ -85,6 +90,12 @@ const router = createRouter({
           component: () => import('../pages/BantuanDetailPage.vue'),
         },
       ],
+    },
+
+    {
+     path: '/status/:product',
+     name: 'status-publik',
+     component: () => import('../pages/StatusPublikPage.vue'),
     },
   ],
 })
