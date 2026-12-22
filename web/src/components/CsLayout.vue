@@ -51,8 +51,9 @@ const groups = [
     label: 'Kelola',
     items: [
       { label: 'Produk', icon: 'package', to: '/cs/products' },
+      { label: 'Pengumuman', icon: 'circle-alert', to: '/cs/pengumuman' },
       { label: 'Notifikasi', icon: 'bell', to: '/cs/notifikasi' },
-       { label: 'Profil', icon: 'user', to: '/cs/profil' },
+      { label: 'Profil', icon: 'user', to: '/cs/profil' },
     ],
   },
 ]

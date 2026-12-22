@@ -81,6 +81,7 @@ type followUpInput struct {
 	Body struct {
 		Status string `json:"status" enum:"waiting,in_progress,resolved,rejected"`
 		Reply  string `json:"reply" maxLength:"5000"`
+		Announce *Announce `json:"announce,omitempty"`
 	}
 }
 
@@ -92,6 +93,9 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 			return huma.Error404NotFound("ticket not found")
 		case errors.Is(err, errReplyRequired):
 			return huma.NewError(http.StatusBadRequest, "reply required")
+		case errors.Is(err, errTitleRequired):
+	        return huma.NewError(http.StatusBadRequest, "announcement title required")
+
 		}
 		logger.Error("ticket request failed", "error", err)
 		return huma.Error500InternalServerError("internal error")
@@ -169,7 +173,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
 		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
 			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply,
-		})
+		}, in.Body.Announce)
 		if err != nil {
 			return nil, fail(err)
 		}

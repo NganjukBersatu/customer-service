@@ -18,6 +18,7 @@ const queryTimeout = 5 * time.Second
 var (
 	errNotFound      = errors.New("ticket not found")
 	errReplyRequired = errors.New("reply required")
+	errTitleRequired = errors.New("announcement title required")
 )
 
 type Service struct{ pool *pgxpool.Pool }
@@ -74,7 +75,22 @@ func (s *Service) get(ctx context.Context, id string) (ticketdb.GetTicketRow, []
 	return row, replies, nil
 }
 
-func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams) error {
+// Announce adalah draf pengumuman publik; terbit setelah tiket ditutup.
+type Announce struct {
+	Level string `json:"level" enum:"partial,down"`
+	Title string `json:"title" minLength:"1" maxLength:"150"`
+	Body  string `json:"body" maxLength:"2000"`
+}
+
+const saveAnnouncement = `
+INSERT INTO announcements (product_id, ticket_id, type, level, title, body, started_at, resolved_at)
+SELECT product_id, id, 'gangguan', $2, $3, $4, created_at, resolved_at
+FROM tickets WHERE id = $1::uuid
+ON CONFLICT (ticket_id) DO UPDATE
+SET level = EXCLUDED.level, title = EXCLUDED.title, body = EXCLUDED.body, resolved_at = EXCLUDED.resolved_at
+WHERE announcements.published_at IS NULL`
+
+func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, announce *Announce) error {
 	p.Reply = strings.TrimSpace(p.Reply)
 	if (p.Status == "resolved" || p.Status == "rejected") && p.Reply == "" {
 		return errReplyRequired
@@ -103,6 +119,15 @@ func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams) e
 		}
 		if n == 0 {
 			return errors.New("create reply: no user in database")
+		}
+	}
+	if announce != nil && p.Status == "resolved" {
+		title := strings.TrimSpace(announce.Title)
+		if title == "" {
+			return errTitleRequired
+		}
+		if _, err := tx.Exec(ctx, saveAnnouncement, p.ID, announce.Level, title, strings.TrimSpace(announce.Body)); err != nil {
+			return fmt.Errorf("save announcement: %w", err)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {

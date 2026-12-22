@@ -19,6 +19,7 @@ import (
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification"
 	"github.com/NganjukBersatu/customer-service/backend/internal/product"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
+	"github.com/NganjukBersatu/customer-service/backend/internal/announcement"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -28,6 +29,7 @@ const shutdownTimeout = 10 * time.Second
 var publicRoutes = []string{
 	"/v1/ping",
 	"/v1/help/",
+	"/v1/public/",
 }
 
 func main() {
@@ -67,6 +69,8 @@ func run(logger *slog.Logger) error {
 		CookieSecure:   cfg.CookieSecure,
 		PublicPrefixes: publicRoutes,
 	}, logger)
+
+	announcement.Register(api, announcement.NewStore(pool), logger)
 
 	httpapi.RegisterPing(api)
 	tickets := ticket.NewService(pool)
