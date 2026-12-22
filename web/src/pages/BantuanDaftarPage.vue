@@ -214,7 +214,10 @@ onBeforeUnmount(() => clearTimeout(timer))
                     >
                       {{ r.t.title }}
                     </RouterLink>
-                    <small v-if="r.t.status === 'resolved' && r.t.auto_close_at" class="muted">
+                    <small
+                      v-if="r.t.status === 'resolved' && r.t.auto_close_at"
+                      class="muted detail"
+                    >
                       {{ T.autoClose(formatDate(r.t.auto_close_at)) }}
                     </small>
                   </span>
@@ -234,7 +237,7 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td
                   v-if="!history"
                   :data-label="T.colAction"
-                  class="col-action"
+                  class="col-action detail"
                   :class="{ 'no-action': r.t.status !== 'resolved' }"
                 >
                   <button
@@ -322,7 +325,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   tr:not(.open) .detail { display: none; }
 
   /* Baris Aksi yang kosong tidak perlu tampil. */
-  .no-action { display: none; }
+   tr .no-action { display: none; }
 
   .toggle { display: flex; order: 7; padding-top: 8px; }
   .toggle::before { content: none; }
