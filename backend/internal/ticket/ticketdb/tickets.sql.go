@@ -165,7 +165,7 @@ func (q *Queries) ListProductNames(ctx context.Context) ([]string, error) {
 }
 
 const listReplies = `-- name: ListReplies :many
-SELECT id::text AS id, body, created_at
+SELECT id::text AS id, author, body, created_at
 FROM replies
 WHERE ticket_id = $1::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id
@@ -173,6 +173,7 @@ ORDER BY created_at, id
 
 type ListRepliesRow struct {
 	ID        string
+	Author    string
 	Body      string
 	CreatedAt time.Time
 }
@@ -186,7 +187,12 @@ func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepli
 	items := []ListRepliesRow{}
 	for rows.Next() {
 		var i ListRepliesRow
-		if err := rows.Scan(&i.ID, &i.Body, &i.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Author,
+			&i.Body,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

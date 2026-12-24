@@ -21,7 +21,7 @@ export interface TicketAttachment {
 export interface TicketDetail extends Ticket {
   category: string
   description: string
-  replies: { id: string; body: string; created_at: string }[]
+  replies: { id: string; author?: string; body: string; created_at: string }[]
   attachments: TicketAttachment[]
 }
 

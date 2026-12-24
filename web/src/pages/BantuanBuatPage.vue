@@ -227,7 +227,7 @@ function startOver() {
 
     <template v-else>
       <h1>{{ T.createTitle }}</h1>
-      <p class="muted">{{ T.createHint }}</p>
+      <p class="muted">Isi formulir untuk melaporkan masalah pada aplikasi.</p>
 
       <form class="card bn-form" novalidate @submit.prevent="submit">
         <p class="bn-note">{{ T.notice }}</p>

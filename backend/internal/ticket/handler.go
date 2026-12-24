@@ -25,6 +25,7 @@ type Item struct {
 
 type Reply struct {
 	ID        string    `json:"id"`
+	Author    string    `json:"author"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -142,7 +143,9 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
-			out.Body.Replies = append(out.Body.Replies, Reply(r))
+				out.Body.Replies = append(out.Body.Replies, Reply{
+				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt,
+			})
 		}
 		out.Body.Attachments = make([]Attachment, 0, len(files))
 		for _, f := range files {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   createAnnouncement,
   deleteAnnouncement,
@@ -17,12 +18,38 @@ const items = ref<AdminAnnouncement[]>([])
 const products = ref<Product[]>([])
 const editing = ref<string | null>(null)
 const productId = ref('')
-const type = ref<Announcement['type']>('gangguan')
-const level = ref<Level>('partial')
+const type = ref<string>('gangguan')
+const level = ref<string>('partial')
 const title = ref('')
 const body = ref('')
 const error = ref('')
 const busy = ref(false)
+const tab = ref<'aktif' | 'update' | 'riwayat'>('aktif')
+
+const productOptions = computed(() => [
+  { value: '', label: 'Semua produk' },
+  ...products.value.map((p) => ({ value: String(p.id), label: p.name })),
+])
+const typeOptions = [
+  { value: 'gangguan', label: 'Gangguan' },
+  { value: 'update', label: 'Update' },
+]
+const levelOptions = [
+  { value: 'partial', label: 'Terganggu sebagian' },
+  { value: 'down', label: 'Mati total' },
+]
+
+const groups = computed(() => ({
+  aktif: items.value.filter((a) => a.type === 'gangguan' && !a.resolved_at),
+  update: items.value.filter((a) => a.type === 'update'),
+  riwayat: items.value.filter((a) => a.type === 'gangguan' && a.resolved_at),
+}))
+const tabs = [
+  { key: 'aktif', label: 'Gangguan aktif', empty: 'Tidak ada gangguan yang sedang berlangsung.' },
+  { key: 'update', label: 'Update', empty: 'Belum ada update.' },
+  { key: 'riwayat', label: 'Riwayat gangguan', empty: 'Belum ada gangguan yang selesai.' },
+] as const
+const emptyText = computed(() => tabs.find((t) => t.key === tab.value)!.empty)
 
 function reset() {
   editing.value = null
@@ -46,7 +73,7 @@ async function run(action: () => Promise<unknown>) {
 const submit = () =>
   run(async () => {
     const content = {
-      level: type.value === 'gangguan' ? level.value : undefined,
+      level: type.value === 'gangguan' ? (level.value as Level) : undefined,
       title: title.value,
       body: body.value,
     }
@@ -54,7 +81,7 @@ const submit = () =>
     else
       await createAnnouncement({
         ...content,
-        type: type.value,
+        type: type.value as Announcement['type'],
         product_id: productId.value || undefined,
       })
     reset()
@@ -81,6 +108,12 @@ const state = (a: AdminAnnouncement) => {
   return a.resolved_at ? 'Selesai' : 'Sedang berlangsung'
 }
 
+const stateClass = (a: AdminAnnouncement) => {
+  if (!a.published) return 'wait'
+  if (a.type === 'update') return 'info'
+  return a.resolved_at ? 'done' : 'wait'
+}
+
 onMounted(() =>
   run(async () => {
     products.value = await listProducts()
@@ -90,80 +123,159 @@ onMounted(() =>
 
 <template>
   <h1>Pengumuman</h1>
-  <p class="muted">Tampil di halaman status publik.</p>
+  <p class="muted">Buat pengumuman gangguan atau update yang tampil di halaman status publik. Jika gangguan sudah teratasi, klik Tandai selesai.</p>
 
-  <form class="card" @submit.prevent="submit">
-    <h2>{{ editing ? 'Ubah pengumuman' : 'Buat pengumuman' }}</h2>
-    <template v-if="!editing">
-      <label>
-        Produk
-        <select v-model="productId">
-          <option value="">Semua produk</option>
-          <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </select>
-      </label>
-      <label>
-        Jenis
-        <select v-model="type">
-          <option value="gangguan">Gangguan</option>
-          <option value="update">Update</option>
-        </select>
-      </label>
-    </template>
-    <label v-if="type === 'gangguan'">
-      Tingkat
-      <select v-model="level">
-        <option value="partial">Terganggu sebagian</option>
-        <option value="down">Mati total</option>
-      </select>
-    </label>
-    <label>Judul <input v-model="title" required maxlength="150" /></label>
-    <label>Keterangan <textarea v-model="body" maxlength="2000" rows="4"></textarea></label>
+  <form class="card form" @submit.prevent="submit">
+    <header>
+      <h2>{{ editing ? 'Ubah pengumuman' : 'Buat pengumuman' }}</h2>
+      <p class="muted">Tulis singkat dan jelas agar mudah dipahami klien.</p>
+    </header>
+
+    <div class="row">
+      <template v-if="!editing">
+        <FilterSelect v-model="productId" class="gap" label="Produk" :options="productOptions" />
+        <FilterSelect v-model="type" class="gap" label="Jenis" :options="typeOptions" />
+      </template>
+      <FilterSelect
+        v-if="type === 'gangguan'"
+        v-model="level"
+        class="gap"
+        label="Tingkat"
+        :options="levelOptions"
+      />
+    </div>
+
+    <div class="field">
+      <label for="ann-title">Judul</label>
+      <input
+        id="ann-title"
+        v-model="title"
+        required
+        maxlength="150"
+        placeholder="Contoh: Fitur cetak struk terganggu"
+      />
+    </div>
+    <div class="field">
+      <label for="ann-body">Keterangan</label>
+      <textarea
+        id="ann-body"
+        v-model="body"
+        maxlength="2000"
+        rows="5"
+        placeholder="Jelaskan apa yang terjadi dan dampaknya."
+      ></textarea>
+      <small class="muted count">{{ body.length }}/2000</small>
+    </div>
+
     <p v-if="error" class="rejected" role="alert">{{ error }}</p>
-    <div class="actions">
+    <div class="submit">
+      <button v-if="editing" class="btn" type="button" @click="reset">Batal</button>
       <button class="btn primary" type="submit" :disabled="busy">
         {{ editing ? 'Simpan' : 'Terbitkan' }}
       </button>
-      <button v-if="editing" class="btn" type="button" @click="reset">Batal</button>
     </div>
   </form>
 
   <div class="card">
-    <p v-if="!items.length" class="muted">Belum ada pengumuman.</p>
-    <article v-for="a in items" :key="a.id">
-      <span class="st">{{ state(a) }}</span>
-      <h2>{{ a.title }}</h2>
-      <p>{{ a.body }}</p>
-      <p class="muted">
-        {{ a.product_name || 'Semua produk' }} · {{ formatDateTime(a.started_at) }}
-        <template v-if="a.from_ticket">· dari aduan</template>
-      </p>
-      <div class="actions">
-        <button
-          v-if="a.published && a.type === 'gangguan' && !a.resolved_at"
-          class="btn primary"
-          type="button"
-          :disabled="busy"
-          @click="run(() => resolveAnnouncement(a.id))"
-        >
-          Tandai selesai
-        </button>
-        <button class="btn" type="button" @click="edit(a)">Ubah</button>
-        <button class="btn" type="button" :disabled="busy" @click="remove(a)">Hapus</button>
-      </div>
-    </article>
+    <div class="tabs">
+      <button
+        v-for="t in tabs"
+        :key="t.key"
+        type="button"
+        :class="{ active: tab === t.key }"
+        :aria-pressed="tab === t.key"
+        @click="tab = t.key"
+      >
+        {{ t.label }} ({{ groups[t.key].length }})
+      </button>
+    </div>
+
+    <p v-if="!groups[tab].length" class="muted empty">{{ emptyText }}</p>
+    <div v-else class="list">
+      <article v-for="a in groups[tab]" :key="a.id">
+        <div class="info-side">
+          <div class="chips">
+            <span class="chip" :class="stateClass(a)">{{ state(a) }}</span>
+            <span v-if="a.type === 'gangguan'" class="chip info">
+              {{ a.level === 'down' ? 'Mati total' : 'Terganggu sebagian' }}
+            </span>
+          </div>
+          <h2>{{ a.title }}</h2>
+          <p>{{ a.body }}</p>
+        </div>
+
+        <div class="action-side">
+          <small class="muted">
+            {{ a.product_name || 'Semua produk' }} · {{ formatDateTime(a.started_at) }}
+            <template v-if="a.from_ticket">· dari aduan</template>
+          </small>
+          <div class="buttons">
+            <button
+              v-if="a.published && a.type === 'gangguan' && !a.resolved_at"
+              class="solid green"
+              type="button"
+              :disabled="busy"
+              @click="run(() => resolveAnnouncement(a.id))"
+            >
+              Tandai selesai
+            </button>
+            <button class="solid blue" type="button" @click="edit(a)">Ubah</button>
+            <button class="solid red" type="button" :disabled="busy" @click="remove(a)">
+              Hapus
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.card { margin-top: 20px; }
-label { display: grid; gap: 4px; margin-bottom: 16px; font-weight: 600; }
-input, select, textarea {
+.card { margin-top: 20px; padding: 24px; }
+.form header { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.form header h2, .form header p { margin: 0 0 4px; }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
+.gap { margin-bottom: 16px; }
+.field { display: grid; gap: 6px; margin-bottom: 16px; }
+.field label { font-weight: 600; }
+input, textarea {
   width: 100%; padding: 10px 12px; border: 1px solid var(--control);
   border-radius: 6px; background: var(--surface); color: var(--text); font: inherit;
 }
-article + article { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-article h2 { margin: 8px 0 4px; }
-article p { margin: 0 0 8px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+textarea { resize: vertical; }
+.count { justify-self: end; }
+.submit { display: flex; justify-content: flex-end; gap: 8px; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  min-height: 48px; border: 0; border-bottom: 3px solid transparent;
+  background: none; color: var(--muted); font: inherit; cursor: pointer;
+}
+.tabs button.active { border-bottom-color: var(--action); color: var(--action); font-weight: 600; }
+.empty { text-align: center; }
+
+.list { display: grid; gap: 16px; }
+article {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 20px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 10px;
+}
+.info-side { flex: 1 1 360px; min-width: 0; max-width: 640px; line-height: 1.6; overflow-wrap: anywhere; }
+.info-side h2 { margin: 8px 0 4px; font-size: 18px; }
+.info-side p { margin: 0; white-space: pre-line; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 3px 12px; border-radius: 99px; font-size: 12px; }
+.done { background: #e4f3e8; color: #1d5b32; }
+.info { background: #e3f0f7; color: #1f4e79; }
+.wait { background: #fff1c7; color: #6b4a00; }
+
+.action-side { display: flex; flex-direction: column; align-items: flex-end; gap: 16px; margin-left: auto; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
+.solid {
+  min-width: 110px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px;
+  color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+}
+.solid:disabled { opacity: 0.6; cursor: default; }
+.blue { background: var(--action); }
+.red { background: #b3261e; }
+.green { background: #1d6b3a; }
 </style>

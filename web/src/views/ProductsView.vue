@@ -163,7 +163,7 @@ onMounted(load)
   <div v-else class="head">
     <div>
       <h1>Produk</h1>
-      <p class="muted">Semua produk yang sudah diserahkan kepada klien.</p>
+      <p class="muted">Daftar produk yang sudah diserahkan kepada klien. Tambahkan produk baru lewat Tambah produk, atau klik Kelola untuk melihat tautan Bantuan dan aksi lainnya.</p>
     </div>
     <button class="btn primary" type="button" @click="openAdd">
       <AppIcon name="plus" />Tambah produk

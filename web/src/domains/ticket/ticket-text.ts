@@ -1,6 +1,6 @@
 export const TICKET_TEXT = {
   title: 'Aduan',
-  subtitle: 'Semua aduan dari seluruh produk.',
+  subtitle: 'Berisi aduan yang belum ditutup atau ditolak, urut dari prioritas tertinggi. Cari lewat nomor atau judul, saring berdasarkan status dan produk, lalu klik judul untuk membuka detailnya.',
   search: 'Cari nomor atau judul aduan',
   allFilters: 'Semua status dan produk',
   allStatus: 'Semua status',

@@ -31,6 +31,16 @@ const steps = computed(() => {
   }))
 })
 
+const thread = computed(() => {
+  let round = 1
+  return (ticket.value?.replies ?? []).map((r, i) => {
+    const reopened = !!r.author && r.author !== 'cs'
+    if (reopened) round++
+    return { ...r, round, newRound: i === 0 || reopened }
+  })
+})
+const round = computed(() => thread.value[thread.value.length - 1]?.round ?? 1)
+
 async function load() {
   try {
     ticket.value = await fetchTicket(String(route.params.id))
@@ -51,9 +61,14 @@ onMounted(load)
     <template v-else>
       <p class="number">{{ ticket.ticket_number }}</p>
       <h1>{{ ticket.title }}</h1>
+      <p class="muted">
+        Ubah status aduan dan tulis tanggapan untuk pelapor. Tanggapan wajib diisi untuk status
+        Selesai atau Ditolak. Saat memilih Selesai, kamu bisa sekaligus membuat pengumuman publik.
+      </p>
       <div class="badges">
         <AduanBadge :value="PRIORITY_META[ticket.priority].label.toLowerCase()" />
         <AduanBadge :value="ticket.status" />
+        <strong style="align-self: center">Aduan ke-{{ round }}</strong>
       </div>
       <p class="muted">
         {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
@@ -98,11 +113,17 @@ onMounted(load)
 
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
-      <p v-for="r in ticket.replies" :key="r.id">
-        <span class="muted">{{ formatDateTime(r.created_at) }}</span><br />{{ r.body }}
-      </p>
+      <template v-for="r in thread" :key="r.id">
+        <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <p>
+          <span class="muted">
+            <template v-if="r.author">{{ r.author === 'cs' ? 'Anda' : 'Klien (belum selesai)' }}, </template>
+            {{ formatDateTime(r.created_at) }}
+          </span><br />{{ r.body }}
+        </p>
+      </template>
 
-         <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
+      <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
     </template>
   </div>
 </template>
