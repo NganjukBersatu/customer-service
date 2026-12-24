@@ -27,13 +27,13 @@ WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
 SELECT name FROM products WHERE deleted_at IS NULL ORDER BY name;
 
 -- name: ListReplies :many
-SELECT id::text AS id, body, created_at
+SELECT id::text AS id, author, body, created_at
 FROM replies
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;
 
 -- name: ListAttachments :many
-SELECT id::text AS id, content_type, size_bytes
+SELECT id::text AS id, content_type, size_bytes, COALESCE(reply_id::text, '')::text AS reply_id
 FROM attachments
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;

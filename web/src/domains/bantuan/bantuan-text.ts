@@ -108,4 +108,10 @@ export const BANTUAN_TEXT = {
   notifRejected: 'Aduan ditolak',
 
   notifClosed: 'Aduan ditutup otomatis karena tidak ada konfirmasi',
+
+  reopenPhoto: 'Foto (opsional)',
+  reopenPhotoHint: 'Maksimal 2 foto JPG atau PNG.',
+  reopenPhotoFull: 'Batas 10 foto untuk aduan ini sudah tercapai.',
+  edit: 'Edit',
+  replace: 'Ganti',
 }

@@ -10,7 +10,9 @@ import (
 )
 
 const (
-	maxAttachments = 5
+	maxInitialImages  = 5
+	maxImagesPerReply = 2
+	maxImagesTotal    = 10
 	// Aduan yang sudah diperbaiki ditutup otomatis setelah 3 hari kalender biasa.
 	autoCloseAfter = 72 * time.Hour
 )
@@ -198,32 +200,41 @@ func (s *Store) Close(ctx context.Context, code, id string) (HelpTicket, error) 
 }
 
 const insertAttachment = `
-INSERT INTO attachments (ticket_id, storage_key, content_type, size_bytes)
-SELECT t.id, $3::text, $4::text, $5::integer
+INSERT INTO attachments (ticket_id, storage_key, content_type, size_bytes, reply_id)
+SELECT t.id, $3::text, $4::text, $5::integer, NULLIF($6::text, '')::uuid
 FROM tickets t JOIN products p ON p.id = t.product_id
 WHERE t.id = $1::uuid AND p.code = $2 AND t.status NOT IN ('closed', 'rejected') AND t.deleted_at IS NULL
+  AND ($6::text = '' OR EXISTS (
+       SELECT 1 FROM replies r
+       WHERE r.id = NULLIF($6::text, '')::uuid AND r.ticket_id = t.id
+         AND r.author = 'client' AND r.deleted_at IS NULL))
   AND (SELECT count(*) FROM attachments a
-       WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) < $6::bigint
+       WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) < $7::bigint
+  AND (SELECT count(*) FROM attachments a
+       WHERE a.ticket_id = t.id AND a.deleted_at IS NULL
+         AND a.reply_id IS NOT DISTINCT FROM NULLIF($6::text, '')::uuid) < $8::bigint
 RETURNING id::text`
 
-// AddAttachment mencatat satu gambar. Batas 5 gambar dijaga di sini.
-func (s *Store) AddAttachment(ctx context.Context, code, id, key, contentType string, size int) (string, error) {
+// AddAttachment mencatat satu gambar, untuk aduan awal atau untuk satu alasan klien.
+func (s *Store) AddAttachment(ctx context.Context, code, id, replyID, key, contentType string, size int) (string, error) {
+	limit := maxInitialImages
+	if replyID != "" {
+		limit = maxImagesPerReply
+	}
+
 	var attachmentID string
 	err := s.db.QueryRow(ctx, insertAttachment,
-		id, code, key, contentType, size, maxAttachments,
+		id, code, key, contentType, size, replyID, maxImagesTotal, limit,
 	).Scan(&attachmentID)
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return attachmentID, err
 	}
 
 	var status string
-	var count int
 	err = s.db.QueryRow(ctx,
-		`SELECT t.status,
-		        (SELECT count(*) FROM attachments a WHERE a.ticket_id = t.id AND a.deleted_at IS NULL)
-		 FROM tickets t JOIN products p ON p.id = t.product_id
+		`SELECT t.status FROM tickets t JOIN products p ON p.id = t.product_id
 		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL`, id, code,
-	).Scan(&status, &count)
+	).Scan(&status)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return "", errTicketNotFound
