@@ -48,7 +48,7 @@ export const BANTUAN_TEXT = {
   createAnother: 'Buat aduan lain',
 
   listTitle: 'Daftar aduan',
-  listSubtitle: (name: string) => `Aduan yang pernah dikirim untuk ${name}.`,
+  listSubtitle: (name: string) => `Pantau aduan yang masih berjalan. Jika statusnya Selesai, pilih selesaikan aduan atau laporkan bahwa masalahnya belum selesai. ${name}.`,
   newTicket: 'Buat aduan baru',
   search: 'Cari nomor atau judul aduan',
   filterStatus: 'Saring status',

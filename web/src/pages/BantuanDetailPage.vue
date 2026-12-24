@@ -48,6 +48,16 @@ const steps = computed(() => {
   return list.map((x, i) => ({ ...x, done: i <= now, current: i === now }))
 })
 
+const thread = computed(() => {
+  let round = 1
+  return (ticket.value?.replies ?? []).map((r, i) => {
+    const reopened = !!r.author && r.author !== 'cs'
+    if (reopened) round++
+    return { ...r, round, newRound: i === 0 || reopened }
+  })
+})
+const round = computed(() => thread.value[thread.value.length - 1]?.round ?? 1)
+
 async function load() {
   failed.value = ''
   ticket.value = null
@@ -118,6 +128,7 @@ watch(() => route.params.id, load, { immediate: true })
               : ''
           "
         />
+        <strong style="align-self: center">Aduan ke-{{ round }}</strong>
       </div>
       <p class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
 
@@ -149,24 +160,27 @@ watch(() => route.params.id, load, { immediate: true })
 
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
-      <div v-for="r in ticket.replies" :key="r.id" class="bn-reply">
-        <small class="muted">
-          {{ r.author === 'cs' ? 'Tim CS' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
-        </small>
-        <p class="bn-text">{{ r.body }}</p>
-        <div v-if="imagesOf(r.id).length" class="bn-imgs">
-          <a
-            v-for="(img, i) in imagesOf(r.id)"
-            :key="img.id"
-            :href="attachmentUrl(product.code, ticket.id, img.id)"
-            target="_blank"
-            rel="noopener"
-          >
-            <img :src="attachmentUrl(product.code, ticket.id, img.id)" :alt="`Foto ${i + 1}`" />
-          </a>
+      <template v-for="r in thread" :key="r.id">
+        <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <div class="bn-reply">
+          <small class="muted">
+            {{ r.author === 'cs' ? 'Tim CS' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
+          </small>
+          <p class="bn-text">{{ r.body }}</p>
+          <div v-if="imagesOf(r.id).length" class="bn-imgs">
+            <a
+              v-for="(img, i) in imagesOf(r.id)"
+              :key="img.id"
+              :href="attachmentUrl(product.code, ticket.id, img.id)"
+              target="_blank"
+              rel="noopener"
+            >
+              <img :src="attachmentUrl(product.code, ticket.id, img.id)" :alt="`Foto ${i + 1}`" />
+            </a>
+          </div>
         </div>
-      </div>
-
+      </template>
+      
       <div v-if="ticket.status === 'resolved'" class="bn-btns bn-finish">
         <button type="button" class="btn primary" @click="dlg?.showModal()">{{ T.finish }}</button>
         <button type="button" class="btn" @click="reopenDlg?.open()">{{ T.notFixed }}</button>

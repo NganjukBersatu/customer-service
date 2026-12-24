@@ -31,6 +31,16 @@ const steps = computed(() => {
   }))
 })
 
+const thread = computed(() => {
+  let round = 1
+  return (ticket.value?.replies ?? []).map((r, i) => {
+    const reopened = r.author === 'client'
+    if (reopened) round++
+    return { ...r, round, newRound: i === 0 || reopened }
+  })
+})
+const round = computed(() => thread.value[thread.value.length - 1]?.round ?? 1)
+
 // Teks kosong berarti foto awal aduan.
 function imagesOf(replyId = '') {
   return (ticket.value?.attachments ?? []).filter((a) => a.reply_id === replyId)
@@ -56,9 +66,14 @@ onMounted(load)
     <template v-else>
       <p class="number">{{ ticket.ticket_number }}</p>
       <h1>{{ ticket.title }}</h1>
+      <p class="muted">
+        Ubah status aduan dan tulis tanggapan untuk pelapor. Tanggapan wajib diisi untuk status
+        Selesai atau Ditolak. Saat memilih Selesai, kamu bisa sekaligus membuat pengumuman publik.
+      </p>
       <div class="badges">
         <AduanBadge :value="PRIORITY_META[ticket.priority].label.toLowerCase()" />
         <AduanBadge :value="ticket.status" />
+        <strong style="align-self: center">Aduan ke-{{ round }}</strong>
       </div>
       <p class="muted">
         {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
@@ -92,20 +107,23 @@ onMounted(load)
 
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
-      <div v-for="r in ticket.replies" :key="r.id" class="reply">
-        <span class="muted">
-          {{ r.author === 'client' ? 'Klien (belum selesai)' : 'Tim CS' }},
-          {{ formatDateTime(r.created_at) }}
-        </span>
-        <p>{{ r.body }}</p>
-        <ul v-if="imagesOf(r.id).length" class="gallery">
-          <li v-for="(a, i) in imagesOf(r.id)" :key="a.id">
-            <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
-              <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Foto dari klien ${i + 1}`" />
-            </a>
-          </li>
-        </ul>
-      </div>
+      <template v-for="r in thread" :key="r.id">
+        <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <div class="reply">
+          <span class="muted">
+            {{ r.author === 'client' ? 'Klien (belum selesai)' : 'Anda' }},
+            {{ formatDateTime(r.created_at) }}
+          </span>
+          <p>{{ r.body }}</p>
+          <ul v-if="imagesOf(r.id).length" class="gallery">
+            <li v-for="(a, i) in imagesOf(r.id)" :key="a.id">
+              <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
+                <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Foto dari klien ${i + 1}`" />
+              </a>
+            </li>
+          </ul>
+        </div>
+      </template>
 
       <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
     </template>
