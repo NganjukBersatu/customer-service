@@ -4,6 +4,7 @@ import AppIcon from '../components/AppIcon.vue'
 import AduanBadge from '../components/AduanBadge.vue'
 import { ApiError, errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
+import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   STATUS_FILTERS,
   closeTicket,
@@ -163,9 +164,12 @@ onBeforeUnmount(() => clearTimeout(timer))
     <section class="card" style="margin-top: 20px" :aria-busy="loadState === 'loading'">
       <div v-if="loadState !== 'failed' && (hasFilter || total > 0)" class="bn-tools">
         <input v-model="query" type="search" :aria-label="T.search" :placeholder="T.search" />
-        <select v-model="status" :aria-label="T.filterStatus">
-          <option v-for="s in filters" :key="s.value" :value="s.value">{{ s.label }}</option>
-        </select>
+          <FilterSelect
+          v-model="status"
+          class="status-filter"
+          :label="T.filterStatus"
+          :options="filters"
+        />
       </div>
 
       <div v-if="loadState === 'failed'" class="banner rejected" role="alert">
@@ -306,6 +310,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .toggle { display: none; }
 .chevron { display: inline-flex; transform: rotate(90deg); transition: transform 0.2s; }
 .chevron.open { transform: rotate(-90deg); }
+
+.status-filter { min-width: 230px; }
+/* Label disembunyikan supaya sejajar dengan kotak pencarian, tetapi tetap terbaca pembaca layar. */
+.status-filter :deep(.label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (prefers-reduced-motion: reduce) {
   .chevron { transition: none; }
