@@ -4,6 +4,7 @@ import AppIcon from '../components/AppIcon.vue'
 import FilePreview from '../components/FilePreview.vue'
 import ImageEditor from '../components/ImageEditor.vue'
 import { errorMessage } from '../lib/api'
+import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   CATEGORIES,
   DESC_MAX,
@@ -28,6 +29,11 @@ const FIELD_ID: Record<FieldKey, string> = {
 }
 
 const product = inject(helpProductKey)!
+
+const categoryOptions = [
+  { value: '', label: T.categoryPlaceholder },
+  ...CATEGORIES.map((c) => ({ value: c, label: c })),
+]
 
 const form = reactive({
   category: '',
@@ -246,19 +252,19 @@ function startOver() {
           <small id="bn-product-hint" class="muted">{{ T.productHint }}</small>
         </div>
 
-        <div class="field half">
-          <label for="bn-category">{{ T.category }}</label>
-          <select
-            id="bn-category"
+               <div
+          id="bn-category"
+          class="field half category"
+          :class="{ invalid: errors.category }"
+          tabindex="-1"
+        >
+          <FilterSelect
             v-model="form.category"
-            :aria-invalid="!!errors.category"
-            :aria-describedby="errors.category ? 'bn-category-err' : undefined"
-            @change="errors.category = ''"
-          >
-            <option value="">{{ T.categoryPlaceholder }}</option>
-            <option v-for="c in CATEGORIES" :key="c" :value="c">{{ c }}</option>
-          </select>
-          <p v-if="errors.category" id="bn-category-err" class="err">
+            :label="T.category"
+            :options="categoryOptions"
+            @update:model-value="errors.category = ''"
+          />
+          <p v-if="errors.category" class="err" role="alert">
             <AppIcon name="circle-alert" />{{ errors.category }}
           </p>
         </div>
@@ -382,6 +388,7 @@ function startOver() {
 
 <style scoped>
 .file-actions { display: flex; gap: 8px; }
+.category.invalid :deep(button.field) { border: 2px solid #b3261e; }
 
 @media (max-width: 760px) {
   .file-row { flex-wrap: wrap; }
