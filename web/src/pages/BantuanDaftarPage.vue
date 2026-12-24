@@ -315,6 +315,13 @@ onBeforeUnmount(() => clearTimeout(timer))
 /* Label disembunyikan supaya sejajar dengan kotak pencarian, tetapi tetap terbaca pembaca layar. */
 .status-filter :deep(.label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+input,
+.status-filter :deep(button.field) {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chevron { transition: none; }
 }
