@@ -34,12 +34,17 @@ const steps = computed(() => {
 const thread = computed(() => {
   let round = 1
   return (ticket.value?.replies ?? []).map((r, i) => {
-    const reopened = !!r.author && r.author !== 'cs'
+    const reopened = r.author === 'client'
     if (reopened) round++
     return { ...r, round, newRound: i === 0 || reopened }
   })
 })
 const round = computed(() => thread.value[thread.value.length - 1]?.round ?? 1)
+
+// Teks kosong berarti foto awal aduan.
+function imagesOf(replyId = '') {
+  return (ticket.value?.attachments ?? []).filter((a) => a.reply_id === replyId)
+}
 
 async function load() {
   try {
@@ -89,23 +94,12 @@ onMounted(load)
       <h2>Isi aduan</h2>
       <p>{{ ticket.description }}</p>
 
-      <template v-if="ticket.attachments.length">
+      <template v-if="imagesOf().length">
         <h2>Lampiran gambar</h2>
         <ul class="gallery">
-          <li v-for="(a, i) in ticket.attachments" :key="a.id">
-            <a
-              :href="attachmentUrl(ticket.id, a.id)"
-              target="_blank"
-              rel="noopener"
-              :aria-label="`Buka gambar ${i + 1} dari ${ticket.attachments.length} di tab baru`"
-            >
-              <img
-                :src="attachmentUrl(ticket.id, a.id)"
-                :alt="`Lampiran gambar ${i + 1} dari ${ticket.attachments.length}`"
-                width="160"
-                height="120"
-                loading="lazy"
-              />
+          <li v-for="(a, i) in imagesOf()" :key="a.id">
+            <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
+              <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Lampiran gambar ${i + 1}`" />
             </a>
           </li>
         </ul>
@@ -115,12 +109,20 @@ onMounted(load)
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
       <template v-for="r in thread" :key="r.id">
         <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
-        <p>
+        <div class="reply">
           <span class="muted">
-            <template v-if="r.author">{{ r.author === 'cs' ? 'Anda' : 'Klien (belum selesai)' }}, </template>
+            {{ r.author === 'client' ? 'Klien (belum selesai)' : 'Anda' }},
             {{ formatDateTime(r.created_at) }}
-          </span><br />{{ r.body }}
-        </p>
+          </span>
+          <p>{{ r.body }}</p>
+          <ul v-if="imagesOf(r.id).length" class="gallery">
+            <li v-for="(a, i) in imagesOf(r.id)" :key="a.id">
+              <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
+                <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Foto dari klien ${i + 1}`" />
+              </a>
+            </li>
+          </ul>
+        </div>
       </template>
 
       <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
@@ -139,6 +141,8 @@ h2 { margin: 24px 0 12px; font-size: 16px; }
 .steps li.current .name { color: var(--action); font-weight: 600; }
 .name { display: flex; align-items: center; gap: 6px; }
 .ring { width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 50%; }
+.reply { margin-bottom: 16px; padding-left: 12px; border-left: 3px solid var(--line); }
+.reply p { margin: 4px 0 8px; }
 .gallery { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .gallery a { display: block; line-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .gallery a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }

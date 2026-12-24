@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import AduanBadge from '../components/AduanBadge.vue'
+import ReopenDialog from '../domains/bantuan/ReopenDialog.vue'
 import { errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import {
@@ -11,7 +12,6 @@ import {
   fetchHelpTicket,
   formatDate,
   helpProductKey,
-  reopenTicket,
   statusView,
   type HelpTicketDetail,
 } from '../domains/bantuan/bantuan-api'
@@ -83,29 +83,16 @@ async function confirmClose() {
   }
 }
 
-const reopenDlg = ref<HTMLDialogElement | null>(null)
-const reason = ref('')
-const reopening = ref(false)
-const reopenError = ref('')
+const reopenDlg = ref<InstanceType<typeof ReopenDialog> | null>(null)
+const uploadFailed = ref<string[]>([])
 
-function openReopen() {
-  reason.value = ''
-  reopenError.value = ''
-  reopenDlg.value?.showModal()
+function imagesOf(replyId?: string) {
+  return (ticket.value?.attachments ?? []).filter((a) => a.reply_id === replyId)
 }
 
-async function confirmReopen() {
-  if (!ticket.value || reopening.value || !reason.value.trim()) return
-  reopening.value = true
-  reopenError.value = ''
-  try {
-    ticket.value = await reopenTicket(product.value.code, ticket.value.id, reason.value.trim())
-    reopenDlg.value?.close()
-  } catch (e) {
-    reopenError.value = errorMessage(e)
-  } finally {
-    reopening.value = false
-  }
+async function onReopened(failedFiles: string[]) {
+  uploadFailed.value = failedFiles
+  await load()
 }
 
 watch(() => route.params.id, load, { immediate: true })
@@ -159,19 +146,15 @@ watch(() => route.params.id, load, { immediate: true })
       <h2>Isi aduan</h2>
       <p class="bn-text">{{ ticket.description }}</p>
 
-      <div v-if="ticket.attachments.length" class="bn-imgs">
+      <div v-if="imagesOf().length" class="bn-imgs">
         <a
-          v-for="(img, i) in ticket.attachments"
+          v-for="(img, i) in imagesOf()"
           :key="img.id"
           :href="attachmentUrl(product.code, ticket.id, img.id)"
           target="_blank"
           rel="noopener"
         >
-          <img
-            :src="attachmentUrl(product.code, ticket.id, img.id)"
-            :alt="`Lampiran ${i + 1}`"
-            loading="lazy"
-          />
+          <img :src="attachmentUrl(product.code, ticket.id, img.id)" :alt="`Lampiran ${i + 1}`" />
         </a>
       </div>
 
@@ -184,12 +167,23 @@ watch(() => route.params.id, load, { immediate: true })
             {{ r.author === 'cs' ? 'Tim CS' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
           </small>
           <p class="bn-text">{{ r.body }}</p>
+          <div v-if="imagesOf(r.id).length" class="bn-imgs">
+            <a
+              v-for="(img, i) in imagesOf(r.id)"
+              :key="img.id"
+              :href="attachmentUrl(product.code, ticket.id, img.id)"
+              target="_blank"
+              rel="noopener"
+            >
+              <img :src="attachmentUrl(product.code, ticket.id, img.id)" :alt="`Foto ${i + 1}`" />
+            </a>
+          </div>
         </div>
       </template>
-
+      
       <div v-if="ticket.status === 'resolved'" class="bn-btns bn-finish">
         <button type="button" class="btn primary" @click="dlg?.showModal()">{{ T.finish }}</button>
-        <button type="button" class="btn" @click="openReopen">{{ T.notFixed }}</button>
+        <button type="button" class="btn" @click="reopenDlg?.open()">{{ T.notFixed }}</button>
       </div>
     </article>
 
@@ -205,23 +199,16 @@ watch(() => route.params.id, load, { immediate: true })
       </div>
     </dialog>
 
-    <dialog ref="reopenDlg" aria-labelledby="bn-reopen">
-      <h2 id="bn-reopen">{{ T.reopenTitle }}</h2>
-      <p class="muted">{{ T.reopenHint }}</p>
-      <label for="bn-reason">{{ T.reopenReason }}</label>
-      <textarea id="bn-reason" v-model="reason" maxlength="1000"></textarea>
-      <p v-if="reopenError" class="err" role="alert">{{ reopenError }}</p>
-      <div class="bn-actions">
-        <button type="button" class="btn" @click="reopenDlg?.close()">{{ T.cancel }}</button>
-        <button
-          type="button"
-          class="btn primary"
-          :disabled="reopening || !reason.trim()"
-          @click="confirmReopen"
-        >
-          {{ reopening ? T.reopening : T.reopenYes }}
-        </button>
-      </div>
-    </dialog>
+    <p v-if="uploadFailed.length" class="err" role="alert">
+      {{ T.uploadFailed }} {{ uploadFailed.join(', ') }}
+    </p>
+    <ReopenDialog
+      v-if="ticket"
+      ref="reopenDlg"
+      :code="product.code"
+      :ticket-id="ticket.id"
+      :used="ticket.attachments.length"
+      @done="onReopened"
+    />
   </div>
 </template>

@@ -24,8 +24,8 @@ const (
 var (
 	categories = []string{"Bug", "Tampilan", "Fitur", "Akses", "Lainnya"}
 	priorities = []string{"urgent", "medium", "low"}
-    statuses   = []string{"waiting", "in_progress", "resolved", "rejected", "closed"}
-    idPattern  = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	statuses   = []string{"waiting", "in_progress", "resolved", "rejected", "closed"}
+	idPattern  = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 )
 
 type handler struct {
@@ -53,11 +53,11 @@ type createInput struct {
 type createOutput struct{ Body HelpCreated }
 
 type listInput struct {
-	Code   string `path:"code"`
-	Status string `query:"status"`
-	Q      string `query:"q"`
-	Page   int    `query:"page" default:"1" minimum:"1"`
-	History bool `query:"history"`
+	Code    string `path:"code"`
+	Status  string `query:"status"`
+	Q       string `query:"q"`
+	Page    int    `query:"page" default:"1" minimum:"1"`
+	History bool   `query:"history"`
 }
 type HelpList struct {
 	Items   []HelpTicket `json:"items"`
@@ -87,6 +87,7 @@ type uploadForm struct {
 type uploadInput struct {
 	Code    string `path:"code"`
 	ID      string `path:"id"`
+	ReplyID string `query:"reply_id"`
 	RawBody huma.MultipartFormFiles[uploadForm]
 }
 type HelpAttachment struct {
@@ -124,7 +125,7 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 		Summary: "Klien menyelesaikan aduan", Tags: tags,
 	}, h.closeTicket)
 
-		huma.Register(api, huma.Operation{
+	huma.Register(api, huma.Operation{
 		OperationID: "help-reopen-ticket", Method: http.MethodPost, Path: "/v1/help/{code}/tickets/{id}/reopen",
 		Summary: "Klien menyatakan masalah belum selesai", Tags: tags,
 	}, h.reopenTicket)
@@ -225,7 +226,7 @@ func (h *handler) reopenTicket(ctx context.Context, in *reopenInput) (*detailOut
 }
 
 func (h *handler) uploadAttachment(ctx context.Context, in *uploadInput) (*uploadOutput, error) {
-	if !idPattern.MatchString(in.ID) {
+	if !idPattern.MatchString(in.ID) || (in.ReplyID != "" && !idPattern.MatchString(in.ReplyID)) {
 		return nil, h.fail(ctx, errTicketNotFound)
 	}
 	if _, err := h.store.Product(ctx, in.Code); err != nil {
@@ -250,7 +251,7 @@ func (h *handler) uploadAttachment(ctx context.Context, in *uploadInput) (*uploa
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	id, err := h.store.AddAttachment(ctx, in.Code, in.ID, key, contentType, len(data))
+	id, err := h.store.AddAttachment(ctx, in.Code, in.ID, in.ReplyID, key, contentType, len(data))
 	if err != nil {
 		removeFile(h.uploadDir, key)
 		return nil, h.fail(ctx, err)
@@ -288,7 +289,7 @@ func (h *handler) fail(ctx context.Context, err error) error {
 	case errors.Is(err, errCannotReopen):
 		return huma.Error409Conflict("Aduan ini belum ditandai selesai oleh CS.")
 	case errors.Is(err, errTooManyFiles):
-		return huma.Error422UnprocessableEntity("Lampiran maksimal 5 gambar per aduan.")
+		return huma.Error422UnprocessableEntity("Batas jumlah foto sudah tercapai.")
 	}
 	h.logger.ErrorContext(ctx, "help: permintaan gagal", "error", err)
 	return huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")

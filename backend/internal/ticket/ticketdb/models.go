@@ -33,6 +33,7 @@ type Attachment struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   pgtype.Timestamptz
+	ReplyID     pgtype.UUID
 }
 
 type ClientNotification struct {

@@ -108,7 +108,7 @@ func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error
 }
 
 const listAttachments = `-- name: ListAttachments :many
-SELECT id::text AS id, content_type, size_bytes
+SELECT id::text AS id, content_type, size_bytes, COALESCE(reply_id::text, '')::text AS reply_id
 FROM attachments
 WHERE ticket_id = $1::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id
@@ -118,6 +118,7 @@ type ListAttachmentsRow struct {
 	ID          string
 	ContentType string
 	SizeBytes   int32
+	ReplyID     string
 }
 
 func (q *Queries) ListAttachments(ctx context.Context, ticketID string) ([]ListAttachmentsRow, error) {
@@ -129,7 +130,12 @@ func (q *Queries) ListAttachments(ctx context.Context, ticketID string) ([]ListA
 	items := []ListAttachmentsRow{}
 	for rows.Next() {
 		var i ListAttachmentsRow
-		if err := rows.Scan(&i.ID, &i.ContentType, &i.SizeBytes); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.ContentType,
+			&i.SizeBytes,
+			&i.ReplyID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -33,7 +33,7 @@ WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;
 
 -- name: ListAttachments :many
-SELECT id::text AS id, content_type, size_bytes
+SELECT id::text AS id, content_type, size_bytes, COALESCE(reply_id::text, '')::text AS reply_id
 FROM attachments
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;

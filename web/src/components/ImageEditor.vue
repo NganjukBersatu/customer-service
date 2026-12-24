@@ -184,9 +184,9 @@ onMounted(async () => {
     <div class="bar">
       <button type="button" @click="emit('cancel')">Batal</button>
       <span class="space"></span>
-      <button type="button" :aria-pressed="mode === 'crop'" @click="setMode('crop')">Potong</button>
       <button type="button" aria-label="Putar ke kiri" @click="rotate(-1)">↺</button>
       <button type="button" aria-label="Putar ke kanan" @click="rotate(1)">↻</button>
+      <button type="button" :aria-pressed="mode === 'crop'" @click="setMode('crop')">Potong</button>
       <button type="button" :aria-pressed="mode === 'draw'" @click="setMode('draw')">Coret</button>
       <button type="button" :disabled="!canUndo" @click="undo">Urungkan</button>
       <button type="button" @click="emit('replace')">Ganti</button>

@@ -16,12 +16,13 @@ export interface TicketAttachment {
   id: string
   content_type: string
   size_bytes: number
+  reply_id: string
 }
 
 export interface TicketDetail extends Ticket {
   category: string
   description: string
-  replies: { id: string; author?: string; body: string; created_at: string }[]
+  replies: { id: string; author: 'cs' | 'client'; body: string; created_at: string }[]
   attachments: TicketAttachment[]
 }
 
