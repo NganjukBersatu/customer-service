@@ -12,14 +12,15 @@ import (
 )
 
 type HelpImage struct {
-	ID          string `json:"id"`
-	ContentType string `json:"content_type"`
+	ID          string  `json:"id"`
+	ContentType string  `json:"content_type"`
+	ReplyID     *string `json:"reply_id,omitempty"`
 }
 
 // images mengambil daftar gambar satu aduan.
 func (s *Store) images(ctx context.Context, ticketID string) ([]HelpImage, error) {
 	rows, err := s.db.Query(ctx,
-		`SELECT id::text, content_type FROM attachments
+		`SELECT id::text, content_type, reply_id::text FROM attachments
 		 WHERE ticket_id = $1::uuid AND deleted_at IS NULL
 		 ORDER BY created_at, id`, ticketID)
 	if err != nil {
@@ -30,7 +31,7 @@ func (s *Store) images(ctx context.Context, ticketID string) ([]HelpImage, error
 	out := []HelpImage{}
 	for rows.Next() {
 		var im HelpImage
-		if err := rows.Scan(&im.ID, &im.ContentType); err != nil {
+		if err := rows.Scan(&im.ID, &im.ContentType, &im.ReplyID); err != nil {
 			return nil, err
 		}
 		out = append(out, im)

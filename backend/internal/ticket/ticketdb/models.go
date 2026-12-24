@@ -10,6 +10,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Announcement struct {
+	ID          pgtype.UUID
+	ProductID   pgtype.UUID
+	TicketID    pgtype.UUID
+	Type        string
+	Level       pgtype.Text
+	Title       string
+	Body        string
+	StartedAt   time.Time
+	ResolvedAt  pgtype.Timestamptz
+	PublishedAt pgtype.Timestamptz
+	CreatedAt   time.Time
+}
+
 type Attachment struct {
 	ID          pgtype.UUID
 	TicketID    pgtype.UUID
@@ -19,6 +33,7 @@ type Attachment struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   pgtype.Timestamptz
+	ReplyID     pgtype.UUID
 }
 
 type ClientNotification struct {

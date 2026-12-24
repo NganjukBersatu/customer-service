@@ -104,10 +104,11 @@ export function createTicket(code: string, key: string, body: NewTicketBody) {
   })
 }
 
-export async function uploadAttachment(code: string, ticketId: string, file: File) {
+export async function uploadAttachment(code: string, ticketId: string, file: File, replyId = '') {
   const form = new FormData()
   form.append('file', await shrinkImage(file, MAX_BYTES))
-  return api<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments`, form)
+  const qs = replyId ? `?reply_id=${replyId}` : ''
+  return api<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments${qs}`, form)
 }
 
 export function fetchHelpTickets(
@@ -135,6 +136,7 @@ export interface HelpReply {
 export interface HelpImage {
   id: string
   content_type: string
+  reply_id?: string
 }
 
 export interface HelpTicketDetail extends HelpTicket {
