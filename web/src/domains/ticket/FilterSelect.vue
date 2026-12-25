@@ -114,4 +114,5 @@ function leave(event: FocusEvent) {
 .option:hover { background: var(--bg); }
 .option.active { background: var(--selected); font-weight: 600; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.dot.closed { color: var(--muted); }
 </style>
