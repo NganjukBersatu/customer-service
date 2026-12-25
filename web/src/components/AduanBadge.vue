@@ -19,7 +19,7 @@ const MAP: Record<string, { label: string; icon?: string; kotak?: boolean }> = {
   sedang: { label: 'Sedang', kotak: true },
   rendah: { label: 'Rendah', kotak: true },
   waiting: { label: 'Menunggu', icon: ICON.clock },
-  in_progress: { label: 'Proses', icon: ICON.sync },
+  in_progress: { label: 'Diproses', icon: ICON.sync },
   resolved: { label: 'Selesai', icon: ICON.ok },
   rejected: { label: 'Ditolak', icon: ICON.no },
   closed: { label: 'Ditutup', icon: ICON.ok },
