@@ -37,11 +37,6 @@ var (
 	ErrOtherUserExists = errors.New("another handler account already exists")
 )
 
-// lockedError berarti akun sedang dikunci karena terlalu banyak gagal login.
-type lockedError struct{ retryAfter time.Duration }
-
-func (e *lockedError) Error() string { return "account temporarily locked" }
-
 type User struct {
 	ID       string
 	Username string
@@ -93,7 +88,10 @@ func (s *Service) login(ctx context.Context, username, password string) (string,
 	}
 
 	if row.LockSecondsLeft > 0 {
-		return "", User{}, &lockedError{retryAfter: time.Duration(row.LockSecondsLeft * float64(time.Second))}
+		// Jawaban dan lama prosesnya disamakan dengan sandi salah,
+		// supaya tidak ketahuan bahwa username ini ada.
+		_ = VerifyPassword(s.dummyHash, password)
+		return "", User{}, errInvalidCredentials
 	}
 
 	if !VerifyPassword(row.PasswordHash, password) {

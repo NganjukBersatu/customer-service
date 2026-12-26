@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"strconv"
 	"strings"
@@ -24,6 +25,7 @@ type Config struct {
 	SessionIdle     time.Duration
 	SessionMax      time.Duration
 	CookieSecure    bool
+	TrustedProxies  []netip.Prefix
 }
 
 // Load membaca konfigurasi sekali saat mulai dan menolak nilai yang salah.
@@ -48,6 +50,24 @@ func Load() (Config, error) {
 	// Push boleh kosong semua (dimatikan), tetapi tidak boleh setengah terisi.
 	if (cfg.VAPIDPublicKey == "") != (cfg.VAPIDPrivateKey == "") {
 		errs = append(errs, errors.New("VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together"))
+	}
+
+	// Proxy yang boleh memberi tahu IP asli lewat X-Forwarded-For. Kosong berarti tidak ada.
+	for _, item := range strings.Split(os.Getenv("TRUSTED_PROXIES"), ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		if addr, err := netip.ParseAddr(item); err == nil {
+			cfg.TrustedProxies = append(cfg.TrustedProxies, netip.PrefixFrom(addr, addr.BitLen()))
+			continue
+		}
+		prefix, err := netip.ParsePrefix(item)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("TRUSTED_PROXIES: %q is not an IP or CIDR", item))
+			continue
+		}
+		cfg.TrustedProxies = append(cfg.TrustedProxies, prefix)
 	}
 
 	idle, err := positiveInt("SESSION_IDLE_MINUTES", defaultSessionIdleMinutes)
