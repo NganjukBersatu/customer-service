@@ -32,3 +32,8 @@ export function helpUrl(code: string): string {
   const base = String(import.meta.env.VITE_HELP_BASE_URL || window.location.origin)
   return `${base.replace(/\/$/, '')}/bantuan/${code}`
 }
+
+export async function rotateProductSecret(id: string): Promise<string> {
+  const res = await api<{ secret: string }>('POST', `/v1/cs/products/${id}/secret`)
+  return res.secret
+}

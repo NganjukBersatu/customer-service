@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
+import ProductSecret from '../components/ProductSecret.vue'
 import { errorMessage } from '../lib/api'
 import { createProduct, helpUrl, listProducts, updateProduct, type Product } from '../lib/products'
 
@@ -231,6 +232,7 @@ onMounted(load)
         </div>
       </div>
 
+      <ProductSecret :product-id="selected.id" />
       <div class="columns">
         <section class="card">
           <h2>Informasi produk</h2>

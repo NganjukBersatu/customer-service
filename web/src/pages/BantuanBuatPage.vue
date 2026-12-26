@@ -3,7 +3,7 @@ import { computed, inject, nextTick, reactive, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import FilePreview from '../components/FilePreview.vue'
 import ImageEditor from '../components/ImageEditor.vue'
-import { errorMessage } from '../lib/api'
+import { ApiError, errorMessage } from '../lib/api'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   CATEGORIES,
@@ -194,8 +194,13 @@ async function submit() {
     await nextTick()
     doneHeading.value?.focus()
   } catch (e) {
-    sendError.value = errorMessage(e)
-  } finally {
+    if (e instanceof ApiError && e.status === 409) {
+      sendError.value = T.alreadySent
+      idemKey.value = newKey()
+    } else {
+      sendError.value = errorMessage(e)
+    }
+    } finally {
     busy.value = false
   }
 }

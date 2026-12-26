@@ -69,6 +69,8 @@ export async function api<T>(
     }
     const retryAfter = Number(res.headers.get('Retry-After')) || 0
     if (res.status === 401 && code === 'unauthorized') onUnauthorized?.()
+        // Batas permintaan menjawab dengan teks biasa, jadi kodenya diisi dari status.
+    if (res.status === 429) code = 'rate_limited'
     throw new ApiError(res.status, ERROR_TEXT[code] ?? GENERIC_ERROR, code, retryAfter)
   }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import { ApiError } from '../lib/api'
 import {
@@ -8,11 +8,13 @@ import {
   helpProductKey,
   type HelpProduct,
 } from '../domains/bantuan/bantuan-api'
-import { helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
+import { startHelpSession, tokenFromHash } from '../domains/bantuan/bantuan-session'
+import { helpExpired, helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import '../assets/bantuan.css'
 
 const route = useRoute()
+const router = useRouter()
 const code = computed(() => String(route.params.code))
 const product = ref<HelpProduct | null>(null)
 const state = ref<'loading' | 'ready' | 'notfound' | 'failed'>('loading')
@@ -29,10 +31,22 @@ const backUrl =
 async function load() {
   state.value = 'loading'
   helpUnread.value = 0
+  helpExpired.value = false
   try {
     product.value = await fetchHelpProduct(code.value)
+    const token = tokenFromHash(route.hash)
+    if (token) {
+      // Token dihapus dari alamat supaya tidak tersimpan di riwayat atau ikut tersalin.
+      await router.replace({ path: route.path, query: route.query, hash: '' })
+      try {
+        await startHelpSession(code.value, token)
+      } catch (e) {
+        // Token kedaluwarsa masih boleh lanjut bila sesi lama masih berlaku.
+        if (!(e instanceof ApiError && e.status === 401)) throw e
+      }
+    }
+    await refreshHelpUnread(code.value)
     state.value = 'ready'
-    void refreshHelpUnread(code.value)
   } catch (e) {
     state.value = e instanceof ApiError && e.status === 404 ? 'notfound' : 'failed'
   }
@@ -42,7 +56,7 @@ async function load() {
 let poll: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   poll = setInterval(() => {
-    if (state.value === 'ready') void refreshHelpUnread(code.value)
+    if (state.value === 'ready' && !helpExpired.value) void refreshHelpUnread(code.value)
   }, 15000)
 })
 onBeforeUnmount(() => clearInterval(poll))
@@ -52,7 +66,7 @@ watch(code, load, { immediate: true })
 
 <template>
   <div class="bantuan">
-    <header v-if="state === 'ready' && product" class="bn-head">
+    <header v-if="state === 'ready' && product && !helpExpired" class="bn-head">
       <div class="bn-wrap">
         <div class="bn-row">
           <div class="bn-prod">
@@ -93,7 +107,13 @@ watch(code, load, { immediate: true })
     </header>
 
     <main class="bn-wrap bn-main">
-      <RouterView v-if="state === 'ready'" :key="String(route.name)" />
+      <div v-if="state === 'ready' && helpExpired" class="card" role="alert">
+        <p>
+          <b>{{ T.noSessionTitle }}</b>
+        </p>
+        <p class="muted">{{ T.noSessionHint }}</p>
+      </div>
+      <RouterView v-else-if="state === 'ready'" :key="String(route.name)" />
       <div v-else-if="state === 'loading'" class="banner in-progress" role="status">
         <span class="spin"><AppIcon name="loader" /></span>
         <span>{{ T.loadingProduct }}</span>

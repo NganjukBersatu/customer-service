@@ -10,7 +10,11 @@ export const BANTUAN_TEXT = {
   notFoundTitle: 'Tautan Bantuan ini tidak dikenali.',
   notFoundHint:
     'Buka Bantuan lewat menu di dalam aplikasi Anda, atau minta tautan yang benar kepada tim CS.',
-
+     noSessionTitle: 'Buka Bantuan lewat aplikasi Anda.',
+  noSessionHint:
+    'Sesi Anda belum ada atau sudah berakhir. Kembali ke aplikasi, lalu tekan menu Bantuan lagi.',
+  alreadySent:
+    'Aduan sebelumnya sudah terkirim. Cek Daftar aduan. Jika ini memang aduan lain, tekan Kirim aduan sekali lagi.',
   createTitle: 'Buat aduan',
   createHint: 'Semua isian wajib, kecuali lampiran.',
   notice:
