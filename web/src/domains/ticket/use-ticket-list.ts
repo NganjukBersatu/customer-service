@@ -1,12 +1,13 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchProducts, fetchTickets, type Ticket } from './ticket-api'
+import { useRoute } from 'vue-router'
 
 export function useTicketList(history = false) {
   const rows = ref<Ticket[]>([])
   const products = ref<string[]>([])
   const state = ref<'loading' | 'ok' | 'failed'>('loading')
   const query = ref('')
-  const status = ref('')
+  const status = ref(String(useRoute().query.status ?? ''))
   const product = ref('')
   const cursors = ref([''])
   const nextCursor = ref('')

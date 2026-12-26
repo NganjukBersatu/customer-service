@@ -5,50 +5,50 @@ import AppIcon from '../components/AppIcon.vue'
 import AduanBadge from '../components/AduanBadge.vue'
 import TicketTable from '../domains/ticket/TicketTable.vue'
 import { fetchTickets, type Ticket } from '../domains/ticket/ticket-api'
+import { api } from '../lib/api'
 import { listProducts, type Product } from '../lib/products'
 import { STATUS_META, STATUS_ORDER, type TicketStatus } from '../lib/status'
 
-type LoadState = 'loading' | 'ok' | 'failed'
+interface Summary {
+  statuses: Partial<Record<TicketStatus, number>>
+  products: { name: string; waiting: number; in_progress: number }[]
+  urgent_waiting: number
+  urgent_in_progress: number
+}
 
-const PAGE_SIZE = 100
-const MAX_PAGES = 10 // batas pengaman: 1.000 aduan per kelompok
 const SHOWN_ROWS = 5
+const RANK = { urgent: 1, medium: 2, low: 3 }
 
-const state = ref<LoadState>('loading')
-const openTickets = ref<Ticket[]>([]) // menunggu, diproses, selesai (belum ditutup)
-const historyTickets = ref<Ticket[]>([]) // ditolak dan ditutup
+const state = ref<'loading' | 'ok' | 'failed'>('loading')
+const summary = ref<Summary>({
+  statuses: {},
+  products: [],
+  urgent_waiting: 0,
+  urgent_in_progress: 0,
+})
+const shownTickets = ref<Ticket[]>([])
 const products = ref<Product[]>([])
-const truncated = ref(false)
 const updatedAt = ref('')
 let latest = 0
-
-// Mengambil semua halaman daftar aduan lewat cursor.
-async function fetchAll(history: boolean) {
-  const items: Ticket[] = []
-  let after = ''
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const res = await fetchTickets({
-      history: history ? 'true' : '',
-      limit: String(PAGE_SIZE),
-      after,
-    })
-    items.push(...res.items)
-    if (!res.next_cursor) return { items, cut: false }
-    after = res.next_cursor
-  }
-  return { items, cut: true }
-}
 
 async function load() {
   const current = ++latest
   state.value = 'loading'
   try {
-    const [open, history, list] = await Promise.all([fetchAll(false), fetchAll(true), listProducts()])
+    const [counts, waiting, active, list] = await Promise.all([
+      api<Summary>('GET', '/v1/cs/dashboard'),
+      fetchTickets({ status: 'waiting', limit: String(SHOWN_ROWS) }),
+      fetchTickets({ status: 'in_progress', limit: String(SHOWN_ROWS) }),
+      listProducts(),
+    ])
     if (current !== latest) return
-    openTickets.value = open.items
-    historyTickets.value = history.items
+    summary.value = counts
+    shownTickets.value = [...waiting.items, ...active.items.filter((t) => t.priority === 'urgent')]
+      .sort(
+        (a, b) => RANK[a.priority] - RANK[b.priority] || a.created_at.localeCompare(b.created_at),
+      )
+      .slice(0, SHOWN_ROWS)
     products.value = list
-    truncated.value = open.cut || history.cut
     updatedAt.value = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })
     state.value = 'ok'
   } catch {
@@ -56,45 +56,31 @@ async function load() {
   }
 }
 
-const allTickets = computed(() => [...openTickets.value, ...historyTickets.value])
+const statCount = (s: TicketStatus) => summary.value.statuses[s] ?? 0
 
-function countOf(s: TicketStatus) {
-  return allTickets.value.filter((t) => t.status === s).length
-}
+// Ditolak ada di Riwayat, sisanya di Daftar aduan. Filter status ikut terpasang.
+const statTarget = (s: TicketStatus) => ({
+  name: s === 'rejected' ? 'cs-riwayat' : 'cs-aduan',
+  query: { status: s },
+})
 
-// "Selesai" mencakup aduan selesai yang sudah otomatis ditutup setelah 72 jam.
-function statCount(s: TicketStatus) {
-  return s === 'resolved' ? countOf('resolved') + countOf('closed') : countOf(s)
-}
-
-// Selesai dan Ditolak sudah masuk riwayat; sisanya ada di Daftar aduan.
-const statTarget = (s: TicketStatus) => ({ name: s === 'rejected' ? 'cs-riwayat' : 'cs-aduan' })
-
-const waitingTickets = computed(() => openTickets.value.filter((t) => t.status === 'waiting'))
-
-// Daftar dari server sudah diurutkan prioritas lalu tanggal.
-const needAttention = computed(() =>
-  openTickets.value.filter(
-    (t) => t.status === 'waiting' || (t.priority === 'urgent' && t.status === 'in_progress'),
-  ),
-)
-const shownTickets = computed(() => needAttention.value.slice(0, SHOWN_ROWS))
+const needTotal = computed(() => statCount('waiting') + summary.value.urgent_in_progress)
 
 const banner = computed(() => {
-  const waiting = waitingTickets.value
-  if (waiting.length > 0) {
-    const high = waiting.filter((t) => t.priority === 'urgent').length
-    const single = waiting.length === 1 ? waiting[0] : null
+  const waiting = statCount('waiting')
+  if (waiting > 0) {
+    const high = summary.value.urgent_waiting
+    const single = waiting === 1 ? shownTickets.value.find((t) => t.status === 'waiting') : null
     return {
       css: STATUS_META.waiting.css,
       icon: 'circle-alert',
-      text: `${waiting.length} aduan baru belum ditangani${high ? `, ${high} berprioritas tinggi` : ''}.`,
+      text: `${waiting} aduan baru belum ditangani${high ? `, ${high} berprioritas tinggi` : ''}.`,
       action: single
         ? { label: 'Buka aduan', to: `/cs/aduan/${single.id}` }
         : { label: 'Lihat aduan', to: '/cs/aduan' },
     }
   }
-  const active = countOf('in_progress')
+  const active = statCount('in_progress')
   if (active > 0) {
     return {
       css: STATUS_META.in_progress.css,
@@ -113,17 +99,12 @@ const banner = computed(() => {
 
 const productRows = computed(() =>
   products.value.map((p) => {
-    const waiting = openTickets.value.filter(
-      (t) => t.product_name === p.name && t.status === 'waiting',
-    ).length
-    const active = openTickets.value.filter(
-      (t) => t.product_name === p.name && t.status === 'in_progress',
-    ).length
-    const badge = waiting
-      ? { value: 'waiting', text: `${waiting} belum ditangani` }
-      : active
-        ? { value: 'in_progress', text: `${active} aduan aktif` }
-        : { value: 'resolved', text: 'Normal' }
+    const count = summary.value.products.find((x) => x.name === p.name)
+    const badge = count?.waiting
+      ? { value: 'waiting', text: `${count.waiting} belum ditangani` }
+      : count?.in_progress
+        ? { value: 'in_progress', text: `${count.in_progress} aduan aktif` }
+        : { value: 'resolved', text: 'Tidak ada aduan aktif' }
     return { id: p.id, name: p.name, total: p.ticket_total, badge }
   }),
 )
@@ -165,10 +146,6 @@ onMounted(load)
       </RouterLink>
     </div>
 
-    <p v-if="truncated" class="muted note">
-      Jumlah dihitung dari {{ MAX_PAGES * PAGE_SIZE }} aduan pertama di tiap kelompok.
-    </p>
-
     <section class="card">
       <h2>Perlu ditangani</h2>
       <TicketTable v-if="shownTickets.length" :tickets="shownTickets" />
@@ -177,15 +154,15 @@ onMounted(load)
         Buka <RouterLink :to="{ name: 'cs-riwayat' }">Riwayat aduan</RouterLink> untuk melihat yang
         sudah selesai.
       </p>
-      <p v-if="needAttention.length > SHOWN_ROWS" class="more">
+      <p v-if="needTotal > SHOWN_ROWS" class="more">
         <RouterLink :to="{ name: 'cs-aduan' }">
-          Lihat semua {{ needAttention.length }} aduan di Daftar aduan
+          Lihat semua {{ needTotal }} aduan di Daftar aduan
         </RouterLink>
       </p>
     </section>
 
     <section class="card">
-      <h2>Status produk</h2>
+      <h2>Aduan per produk</h2>
       <ul v-if="productRows.length" class="prod-list">
         <li v-for="p in productRows" :key="p.id">
           <span>
@@ -234,7 +211,6 @@ section.card { margin-top: 20px; }
 .stat { color: var(--text); text-decoration: none; }
 .stat b { display: block; margin-top: 4px; font-size: 28px; line-height: 36px; }
 .stat .badge { margin-bottom: 4px; }
-.note { margin: 8px 0 0; }
 .more { margin: 12px 0 0; }
 .prod-list { margin: 0; padding: 0; list-style: none; }
 .prod-list li {
