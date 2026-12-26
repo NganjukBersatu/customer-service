@@ -14,14 +14,18 @@ const message = ref('')
 const error = ref('')
 
 const saving = ref(false)
+const stale = ref(false)
 const savedStatus = ref<string>(props.ticket.status)
 const dirty = computed(
   () => status.value !== savedStatus.value || reply.value.trim() !== '' || announce.value,
 )
 
 watch(
-  () => props.ticket.status,
-  (value) => (savedStatus.value = value),
+  () => props.ticket.version,
+  () => {
+    savedStatus.value = props.ticket.status
+    status.value = props.ticket.status
+  },
 )
 watch([status, reply, announce], () => {
   if (!dirty.value) return
@@ -38,6 +42,7 @@ async function save() {
   if (saving.value || !dirty.value) return
   message.value = ''
   error.value = ''
+  stale.value = false
   const closing = status.value === 'resolved' || status.value === 'rejected'
   if (closing && !reply.value.trim()) {
     error.value = 'Tulis tanggapan untuk pelapor sebelum menyimpan status ini.'
@@ -52,6 +57,7 @@ async function save() {
   try {
     await saveFollowUp(props.ticket.id, {
       status: status.value as TicketDetail['status'],
+      version: props.ticket.version,
       reply: reply.value,
       announce: publish ? announcement.value : undefined,
     })
@@ -60,8 +66,13 @@ async function save() {
     savedStatus.value = status.value
     message.value = 'Perubahan disimpan.'
     emit('saved')
-  } catch {
-    error.value = 'Perubahan tidak tersimpan. Coba lagi.'
+  } catch (e) {
+    if (e instanceof Error && e.message === '409') {
+      stale.value = true
+      emit('saved') // memuat ulang data aduan
+    } else {
+      error.value = 'Perubahan tidak tersimpan. Coba lagi.'
+    }
   } finally {
     saving.value = false
   }
@@ -97,6 +108,9 @@ async function save() {
       </label>
     </template>
   </template>
+  <p v-if="stale" class="rejected" role="alert">
+  Aduan sudah berubah. Periksa status terbaru, lalu simpan lagi.
+</p>
   <p v-if="error" class="rejected" role="alert">{{ error }}</p>
   <p v-if="message" class="resolved" role="status">{{ message }}</p>
   <button class="btn primary" type="button" :disabled="saving || !dirty" @click="save">

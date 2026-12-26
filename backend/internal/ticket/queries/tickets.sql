@@ -18,7 +18,8 @@ LIMIT sqlc.arg(page_limit)::int;
 
 -- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at, t.category, t.description
+       t.priority, t.status, t.created_at, t.category, t.description,
+       t.updated_at::text AS version
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
@@ -53,7 +54,8 @@ UPDATE tickets SET
   resolved_at = CASE WHEN sqlc.arg(status)::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
   closed_at = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL;
+WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND updated_at::text = sqlc.arg(version)::text;
 
 -- name: CreateReply :execrows
 INSERT INTO replies (ticket_id, user_id, body)

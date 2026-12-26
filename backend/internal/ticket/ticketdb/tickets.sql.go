@@ -72,7 +72,8 @@ func (q *Queries) GetAttachment(ctx context.Context, arg GetAttachmentParams) (G
 
 const getTicket = `-- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at, t.category, t.description
+       t.priority, t.status, t.created_at, t.category, t.description,
+       t.updated_at::text AS version
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = $1::text::uuid AND t.deleted_at IS NULL
@@ -88,6 +89,7 @@ type GetTicketRow struct {
 	CreatedAt    time.Time
 	Category     string
 	Description  string
+	Version      string
 }
 
 func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error) {
@@ -103,6 +105,7 @@ func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error
 		&i.CreatedAt,
 		&i.Category,
 		&i.Description,
+		&i.Version,
 	)
 	return i, err
 }
@@ -308,16 +311,23 @@ UPDATE tickets SET
   closed_at = CASE WHEN $1::text = 'rejected' THEN now() END,
   updated_at = now()
 WHERE id = $3::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND updated_at::text = $4::text
 `
 
 type UpdateTicketParams struct {
-	Status string
-	Reply  string
-	ID     string
+	Status  string
+	Reply   string
+	ID      string
+	Version string
 }
 
 func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updateTicket, arg.Status, arg.Reply, arg.ID)
+	result, err := q.db.Exec(ctx, updateTicket,
+		arg.Status,
+		arg.Reply,
+		arg.ID,
+		arg.Version,
+	)
 	if err != nil {
 		return 0, err
 	}

@@ -21,6 +21,7 @@ export interface TicketAttachment {
 
 export interface TicketDetail extends Ticket {
   category: string
+  version: string
   description: string
   replies: { id: string; author: 'cs' | 'client'; body: string; created_at: string; is_follow_up: boolean }[]
   attachments: TicketAttachment[]
@@ -61,6 +62,7 @@ export async function saveFollowUp(
     body: {
     status: TicketStatus
     reply: string
+    version: string
     announce?: { level: string; title: string; body: string }
   },
 ) {

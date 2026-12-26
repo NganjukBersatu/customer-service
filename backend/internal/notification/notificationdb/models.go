@@ -33,6 +33,7 @@ type Attachment struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	DeletedAt   pgtype.Timestamptz
+	ReplyID     pgtype.UUID
 }
 
 type ClientNotification struct {
@@ -44,16 +45,27 @@ type ClientNotification struct {
 	ReadAt       pgtype.Timestamptz
 	CreatedAt    time.Time
 	PushedAt     pgtype.Timestamptz
+	ReporterID   pgtype.Text
 }
 
 type ClientPushSubscription struct {
-	ID        pgtype.UUID
-	ProductID pgtype.UUID
-	Endpoint  string
-	P256dhKey string
-	AuthKey   string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID         pgtype.UUID
+	ProductID  pgtype.UUID
+	Endpoint   string
+	P256dhKey  string
+	AuthKey    string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	ReporterID pgtype.Text
+}
+
+type ClientSession struct {
+	TokenHash    string
+	ProductID    pgtype.UUID
+	ReporterID   string
+	ReporterName pgtype.Text
+	ExpiresAt    time.Time
+	CreatedAt    time.Time
 }
 
 type Notification struct {
@@ -69,13 +81,14 @@ type Notification struct {
 }
 
 type Product struct {
-	ID        pgtype.UUID
-	Code      string
-	Name      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt pgtype.Timestamptz
-	IsActive  bool
+	ID           pgtype.UUID
+	Code         string
+	Name         string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DeletedAt    pgtype.Timestamptz
+	IsActive     bool
+	ClientSecret []byte
 }
 
 type PushSubscription struct {
@@ -90,14 +103,15 @@ type PushSubscription struct {
 }
 
 type Reply struct {
-	ID        pgtype.UUID
-	TicketID  pgtype.UUID
-	UserID    pgtype.UUID
-	Body      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	DeletedAt pgtype.Timestamptz
-	Author    string
+	ID         pgtype.UUID
+	TicketID   pgtype.UUID
+	UserID     pgtype.UUID
+	Body       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	DeletedAt  pgtype.Timestamptz
+	Author     string
+	IsFollowUp bool
 }
 
 type Session struct {
@@ -134,6 +148,8 @@ type Ticket struct {
 	DeletedAt         pgtype.Timestamptz
 	Title             string
 	ResolvedAt        pgtype.Timestamptz
+	ReporterID        pgtype.Text
+	ReporterName      pgtype.Text
 }
 
 type User struct {
