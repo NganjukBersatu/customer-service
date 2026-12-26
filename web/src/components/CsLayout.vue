@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import PushButton from '../domains/notification/PushButton.vue'
 import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
 import LogoutDialog from '../domains/auth/LogoutDialog.vue'
@@ -16,6 +17,7 @@ function readSaved() {
 }
 
 const menuOpen = ref(false) // menu di layar HP
+const route = useRoute()
 const collapsed = ref(readSaved()) // sidebar ringkas di layar lebar
 const logoutDialog = ref<InstanceType<typeof LogoutDialog> | null>(null)
 let timer: number | undefined
@@ -167,6 +169,7 @@ const groups = [
   </aside>
 
   <main :class="{ wide: collapsed }">
+    <PushButton v-if="route.path !== '/cs/notifikasi'" banner />
     <RouterView />
   </main>
   <LogoutDialog ref="logoutDialog" />
