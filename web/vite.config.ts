@@ -19,6 +19,5 @@ export default defineConfig({
     port: 5180,
     strictPort: true,
     proxy: { '/v1': 'http://localhost:8080' },
-    allowedHosts: true,
   },
 })
