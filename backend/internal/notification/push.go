@@ -33,8 +33,9 @@ type subscribeInput struct {
 
 // pushTitles memetakan jenis notifikasi ke judul popup. Isi popup tidak memuat alasan klien.
 var pushTitles = map[string]string{
-	"new_ticket": "Aduan baru diterima",
-	"reopened":   "Klien: masalah belum selesai",
+	"new_ticket":   "Aduan baru diterima",
+	"reopened":     "Klien: masalah belum selesai",
+	"client_reply": "Klien mengirim balasan",
 }
 
 // RegisterPush mendaftarkan rute Web Push; login belum dipasang.

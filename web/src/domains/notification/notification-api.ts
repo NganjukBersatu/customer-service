@@ -1,4 +1,4 @@
-export type NotificationKind = 'new_ticket' | 'reopened'
+export type NotificationKind = 'new_ticket' | 'reopened' | 'client_reply'
 
 export interface Notification {
   id: string

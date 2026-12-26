@@ -171,17 +171,18 @@ func (q *Queries) ListProductNames(ctx context.Context) ([]string, error) {
 }
 
 const listReplies = `-- name: ListReplies :many
-SELECT id::text AS id, author, body, created_at
+SELECT id::text AS id, author, body, created_at, is_follow_up
 FROM replies
 WHERE ticket_id = $1::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id
 `
 
 type ListRepliesRow struct {
-	ID        string
-	Author    string
-	Body      string
-	CreatedAt time.Time
+	ID         string
+	Author     string
+	Body       string
+	CreatedAt  time.Time
+	IsFollowUp bool
 }
 
 func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepliesRow, error) {
@@ -198,6 +199,7 @@ func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepli
 			&i.Author,
 			&i.Body,
 			&i.CreatedAt,
+			&i.IsFollowUp,
 		); err != nil {
 			return nil, err
 		}

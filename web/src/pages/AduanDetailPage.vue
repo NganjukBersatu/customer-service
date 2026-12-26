@@ -34,7 +34,7 @@ const steps = computed(() => {
 const thread = computed(() => {
   let round = 1
   return (ticket.value?.replies ?? []).map((r, i) => {
-    const reopened = r.author === 'client'
+    const reopened = r.author === 'client' && !r.is_follow_up
     if (reopened) round++
     return { ...r, round, newRound: i === 0 || reopened }
   })
@@ -73,7 +73,7 @@ onMounted(load)
       <div class="badges">
         <AduanBadge :value="PRIORITY_META[ticket.priority].label.toLowerCase()" />
         <AduanBadge :value="ticket.status" />
-        <strong style="align-self: center">Aduan ke-{{ round }}</strong>
+        <strong v-if="round > 1" style="align-self: center">Aduan ke-{{ round }}</strong>
       </div>
       <p class="muted">
         {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
@@ -108,10 +108,10 @@ onMounted(load)
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
       <template v-for="r in thread" :key="r.id">
-        <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <p v-if="r.newRound && round > 1"><strong>Aduan ke-{{ r.round }}</strong></p>
         <div class="reply">
           <span class="muted">
-            {{ r.author === 'client' ? 'Klien (belum selesai)' : 'Anda' }},
+            {{ r.author === 'cs' ? 'Anda' : r.is_follow_up ? 'Balasan klien' : 'Klien (belum selesai)' }},
             {{ formatDateTime(r.created_at) }}
           </span>
           <p>{{ r.body }}</p>

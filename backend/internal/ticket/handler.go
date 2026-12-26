@@ -28,6 +28,7 @@ type Reply struct {
 	Author    string    `json:"author"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+	IsFollowUp bool      `json:"is_follow_up"`
 }
 
 type Attachment struct {
@@ -145,7 +146,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
 				out.Body.Replies = append(out.Body.Replies, Reply{
-				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt,
+				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt, IsFollowUp: r.IsFollowUp,
 			})
 		}
 		out.Body.Attachments = make([]Attachment, 0, len(files))
