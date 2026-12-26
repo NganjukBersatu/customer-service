@@ -254,6 +254,14 @@ func (h *handler) uploadAttachment(ctx context.Context, in *uploadInput) (*uploa
 		return nil, huma.Error422UnprocessableEntity("Hanya gambar JPG atau PNG yang diterima.")
 	}
 
+	data, err = sanitizeImage(data, contentType)
+	if errors.Is(err, errBadImage) {
+		return nil, huma.Error422UnprocessableEntity("Gambar rusak atau terlalu besar.")
+	}
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+
 	key, err := saveFile(h.uploadDir, ext, data)
 	if err != nil {
 		return nil, h.fail(ctx, err)
