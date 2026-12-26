@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchProducts, fetchTickets, type Ticket } from './ticket-api'
 import { useRoute } from 'vue-router'
+import { unreadCount } from '../notification/unread'
 
 export function useTicketList(history = false) {
   const rows = ref<Ticket[]>([])
@@ -57,6 +58,11 @@ export function useTicketList(history = false) {
     load()
   })
   onMounted(load)
+
+    // ada notifikasi baru: muat ulang daftar
+  watch(unreadCount, (now, before) => {
+    if (now > before) load()
+  })
 
   return { attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous }
 }

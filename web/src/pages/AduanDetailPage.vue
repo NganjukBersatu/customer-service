@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { unreadCount } from '../domains/notification/unread'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDate, formatDateTime } from '../foundation/format-date'
@@ -46,14 +47,30 @@ function imagesOf(replyId = '') {
   return (ticket.value?.attachments ?? []).filter((a) => a.reply_id === replyId)
 }
 
+const updated = ref(false)
+
 async function load() {
   try {
     ticket.value = await fetchTicket(String(route.params.id))
+    updated.value = false
   } catch {
     ticket.value = undefined
   }
   loading.value = false
 }
+
+
+// ada notifikasi baru: cek apakah aduan yang sedang dibuka ini berubah
+watch(unreadCount, async (now, before) => {
+  const current = ticket.value
+  if (now <= before || !current) return
+  try {
+    const latest = await fetchTicket(current.id)
+    if (latest.version !== current.version) updated.value = true
+  } catch {
+    // gagal mengecek: halaman dibiarkan apa adanya
+  }
+})
 onMounted(load)
 </script>
 
@@ -126,6 +143,10 @@ onMounted(load)
       </template>
 
       <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
+      <div v-if="updated" class="updated" role="status">
+        <span>Ada pembaruan pada aduan ini.</span>
+        <button class="btn primary" type="button" @click="load">Muat ulang</button>
+      </div>
     </template>
   </div>
 </template>
@@ -147,5 +168,6 @@ h2 { margin: 24px 0 12px; font-size: 16px; }
 .gallery a { display: block; line-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .gallery a:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .gallery img { width: 160px; height: 120px; object-fit: cover; }
+.updated { position: sticky; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 12px 16px; background: var(--selected); border: 1px solid var(--action); border-radius: 8px; }
 .badges { display: flex; flex-wrap: wrap; gap: 12px; }
 </style>
