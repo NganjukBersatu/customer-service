@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { STATUS_META, STATUS_ORDER } from '../../lib/status'
 import FilterSelect from './FilterSelect.vue'
 import { saveFollowUp, type TicketDetail } from './ticket-api'
@@ -13,12 +13,29 @@ const announcement = ref({ level: 'partial', title: '', body: '' })
 const message = ref('')
 const error = ref('')
 
+const saving = ref(false)
+const savedStatus = ref<string>(props.ticket.status)
+const dirty = computed(
+  () => status.value !== savedStatus.value || reply.value.trim() !== '' || announce.value,
+)
+
+watch(
+  () => props.ticket.status,
+  (value) => (savedStatus.value = value),
+)
+watch([status, reply, announce], () => {
+  if (!dirty.value) return
+  message.value = ''
+  error.value = ''
+})
+
 const statusOptions = STATUS_ORDER.filter((s) => s !== 'closed').map((s) => ({
   value: s,
   label: STATUS_META[s].label,
 }))
 
 async function save() {
+  if (saving.value || !dirty.value) return
   message.value = ''
   error.value = ''
   const closing = status.value === 'resolved' || status.value === 'rejected'
@@ -31,6 +48,7 @@ async function save() {
     error.value = 'Tulis judul pengumuman.'
     return
   }
+  saving.value = true
   try {
     await saveFollowUp(props.ticket.id, {
       status: status.value as TicketDetail['status'],
@@ -39,10 +57,13 @@ async function save() {
     })
     reply.value = ''
     announce.value = false
+    savedStatus.value = status.value
     message.value = 'Perubahan disimpan.'
     emit('saved')
   } catch {
     error.value = 'Perubahan tidak tersimpan. Coba lagi.'
+  } finally {
+    saving.value = false
   }
 }
 </script>
@@ -78,12 +99,15 @@ async function save() {
   </template>
   <p v-if="error" class="rejected" role="alert">{{ error }}</p>
   <p v-if="message" class="resolved" role="status">{{ message }}</p>
-  <button class="btn primary" type="button" @click="save">Simpan perubahan</button>
+  <button class="btn primary" type="button" :disabled="saving || !dirty" @click="save">
+  {{ saving ? 'Menyimpan...' : 'Simpan perubahan' }}
+</button>
 </template>
 
 <style scoped>
 h2 { margin: 24px 0 12px; font-size: 16px; }
 .field-gap { margin-bottom: 16px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 label { display: grid; gap: 4px; font-weight: 600; }
 select,
 input:not([type='checkbox']) {
