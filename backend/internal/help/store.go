@@ -154,7 +154,9 @@ func (s *Store) List(ctx context.Context, p listParams) ([]HelpTicket, int, erro
 
 	rows, err := s.db.Query(ctx,
 		`SELECT `+ticketColumns+` `+from+`
-		 ORDER BY t.priority_rank, t.created_at DESC, t.id DESC LIMIT $6 OFFSET $7`,
+		ORDER BY (t.status = 'resolved') DESC,
+		   GREATEST(t.updated_at, (SELECT max(r.created_at) FROM replies r WHERE r.ticket_id = t.id)) DESC,
+		   t.id DESC LIMIT $6 OFFSET $7`,
 		p.Code, p.Status, like, p.History, reporterFrom(ctx).ID, p.PerPage, (p.Page-1)*p.PerPage)
 	if err != nil {
 		return nil, 0, err
