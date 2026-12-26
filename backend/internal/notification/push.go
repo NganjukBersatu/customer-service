@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification/notificationdb"
+	"github.com/NganjukBersatu/customer-service/backend/internal/pushurl"
 )
 
 type PushKeys struct {
@@ -49,6 +50,10 @@ func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) 
 	huma.Post(api, "/v1/push/subscriptions", func(ctx context.Context, in *subscribeInput) (*struct{}, error) {
 		ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 		defer cancel()
+
+		if !pushurl.Allowed(in.Body.Endpoint) {
+			return nil, huma.Error422UnprocessableEntity("Alamat notifikasi tidak didukung.")
+		}
 
 		saved, err := s.q.SaveSubscription(ctx, notificationdb.SaveSubscriptionParams{
 			Endpoint: in.Body.Endpoint, P256dhKey: in.Body.P256dh, AuthKey: in.Body.Auth,
@@ -112,6 +117,10 @@ func (s *Service) pushNew(ctx context.Context, keys PushKeys, logger *slog.Logge
 			return err
 		}
 		for _, sub := range subs {
+			// Langganan lama yang tersimpan sebelum ada pemeriksaan ikut disaring.
+			if !pushurl.Allowed(sub.Endpoint) {
+				continue
+			}
 			res, err := webpush.SendNotificationWithContext(ctx, message,
 				&webpush.Subscription{
 					Endpoint: sub.Endpoint,
