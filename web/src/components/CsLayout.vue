@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
@@ -19,21 +19,67 @@ const menuOpen = ref(false) // menu di layar HP
 const collapsed = ref(readSaved()) // sidebar ringkas di layar lebar
 const logoutDialog = ref<InstanceType<typeof LogoutDialog> | null>(null)
 let timer: number | undefined
+let ready = false // angka pertama saat halaman dibuka tidak dibunyikan
 
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
   try {
     localStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
   } catch {
-    // penyimpanan browser tidak tersedia, pilihan hanya berlaku selama halaman terbuka
+    // penyimpanan browser tidak tersedia: pilihan tidak diingat
   }
 }
 
-onMounted(() => {
-  refreshUnread()
-  timer = window.setInterval(refreshUnread, 15000)
+watch(
+  unreadCount,
+  (count) => {
+    document.title = count ? `(${count}) Customer Service` : 'Customer Service'
+  },
+  { immediate: true },
+)
+
+// "Bel lembut": [frekuensi, mulai (detik), durasi (detik)]
+const BELL = [[1047, 0, 0.9], [784, 0.18, 1.1]] as const
+
+function beep() {
+  try {
+    const audio = new AudioContext()
+    BELL.forEach(([pitch, start, length]) => {
+      // nada utama, ditambah harmonik kedua yang pelan
+      ;[[1, 0.6], [2, 0.15]].forEach(([multiple, loudness]) => {
+        const tone = audio.createOscillator()
+        const volume = audio.createGain()
+        const at = audio.currentTime + start
+        tone.type = 'sine'
+        tone.frequency.value = pitch * multiple!
+        volume.gain.setValueAtTime(0.001, at)
+        volume.gain.exponentialRampToValueAtTime(loudness!, at + 0.01)
+        volume.gain.exponentialRampToValueAtTime(0.001, at + length)
+        tone.connect(volume).connect(audio.destination)
+        tone.start(at)
+        tone.stop(at + length)
+      })
+    })
+    window.setTimeout(() => audio.close(), 1500)
+  } catch {
+    // browser tidak mendukung suara: angka di judul tab tetap berjalan
+  }
+}
+
+watch(unreadCount, (now, before) => {
+  if (ready && now > before) beep()
 })
-onBeforeUnmount(() => window.clearInterval(timer))
+
+onMounted(async () => {
+  navigator.serviceWorker?.addEventListener('message', refreshUnread)
+  timer = window.setInterval(refreshUnread, 15000)
+  await refreshUnread()
+  ready = true
+})
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  navigator.serviceWorker?.removeEventListener('message', refreshUnread)
+})
 
 const groups = [
   {
