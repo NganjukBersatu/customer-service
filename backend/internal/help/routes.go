@@ -141,6 +141,8 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 
 	h.registerSession(api, tags)
 
+	h.registerReply(api, tags)
+
 	h.registerSecret(api)
 
 	h.registerNotifications(api, tags)

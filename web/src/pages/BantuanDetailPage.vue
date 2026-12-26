@@ -18,6 +18,7 @@ import {
 } from '../domains/bantuan/bantuan-api'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import { formatDateTime } from '../foundation/format-date'
+import ReplyBox from '../domains/bantuan/ReplyBox.vue'
 
 const product = inject(helpProductKey)!
 const route = useRoute()
@@ -52,7 +53,7 @@ const steps = computed(() => {
 const thread = computed(() => {
   let round = 1
   return (ticket.value?.replies ?? []).map((r, i) => {
-    const reopened = !!r.author && r.author !== 'cs'
+    const reopened = r.author === 'client' && !r.is_follow_up
     if (reopened) round++
     return { ...r, round, newRound: i === 0 || reopened }
   })
@@ -188,7 +189,7 @@ watch(() => route.params.id, load, { immediate: true })
         <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
         <div class="bn-reply">
           <small class="muted">
-            {{ r.author === 'cs' ? 'Tim CS' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
+            {{ r.author === 'cs' ? 'Tim CS' : r.is_follow_up ? 'Anda' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
           </small>
           <p class="bn-text">{{ r.body }}</p>
           <div v-if="imagesOf(r.id).length" class="bn-imgs">
@@ -204,6 +205,15 @@ watch(() => route.params.id, load, { immediate: true })
           </div>
         </div>
       </template>
+
+      <ReplyBox
+        v-if="ticket.status === 'waiting' || ticket.status === 'in_progress'"
+        :key="ticket.id"
+        :code="product.code"
+        :ticket-id="ticket.id"
+        :used="ticket.attachments.length"
+        @done="(failed) => { uploadFailed = failed; refresh() }"
+      />
       
       <div v-if="ticket.status === 'resolved'" class="bn-btns bn-finish">
         <button type="button" class="btn primary" @click="dlg?.showModal()">{{ T.finish }}</button>

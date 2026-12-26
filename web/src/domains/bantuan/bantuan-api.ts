@@ -131,6 +131,7 @@ export interface HelpReply {
   author: 'cs' | 'client'
   body: string
   created_at: string
+  is_follow_up: boolean
 }
 
 export interface HelpImage {
@@ -185,4 +186,8 @@ export function markHelpNotificationRead(code: string, id: string) {
 
 export function markAllHelpNotificationsRead(code: string) {
   return api<{ unread: number }>('POST', `${base(code)}/notifications/read-all`)
+}
+
+export function replyTicket(code: string, id: string, body: string) {
+  return api<{ id: string }>('POST', `${base(code)}/tickets/${id}/replies`, { body })
 }

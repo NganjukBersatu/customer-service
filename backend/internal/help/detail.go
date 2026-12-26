@@ -13,6 +13,7 @@ type HelpReply struct {
 	Author    string    `json:"author"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+	IsFollowUp bool      `json:"is_follow_up"`
 }
 
 type HelpTicketDetail struct {
@@ -52,7 +53,7 @@ func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, 
 	}
 
 	rows, err := s.db.Query(ctx,
-		`SELECT id::text, author, body, created_at FROM replies
+		`SELECT id::text, author, body, created_at, is_follow_up FROM replies
 		 WHERE ticket_id = $1::uuid AND deleted_at IS NULL
 		 ORDER BY created_at, id`, id)
 	if err != nil {
@@ -62,8 +63,8 @@ func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, 
 
 	for rows.Next() {
 		var r HelpReply
-		if err := rows.Scan(&r.ID, &r.Author, &r.Body, &r.CreatedAt); err != nil {
-			return d, err
+		if err := rows.Scan(&r.ID, &r.Author, &r.Body, &r.CreatedAt, &r.IsFollowUp); err != nil {
+		return d, err
 		}
 		d.Replies = append(d.Replies, r)
 	}
