@@ -31,7 +31,8 @@ func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, 
 	t, err := scanTicket(s.db.QueryRow(ctx,
 		`SELECT `+ticketColumns+`
 		 FROM tickets t JOIN products p ON p.id = t.product_id
-		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL`, id, code))
+		 WHERE t.id = $1::uuid AND p.code = $2 AND t.deleted_at IS NULL AND t.reporter_id = $3`,
+		id, code, reporterFrom(ctx).ID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, errTicketNotFound
 	}

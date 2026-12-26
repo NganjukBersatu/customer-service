@@ -31,13 +31,14 @@ type HelpUnread struct {
 	Unread int `json:"unread"`
 }
 
-// Unread menghitung notifikasi yang belum dibaca untuk satu produk.
+// Unread menghitung notifikasi yang belum dibaca milik satu pelapor.
 func (s *Store) Unread(ctx context.Context, code string) (int, error) {
 	var n int
 	err := s.db.QueryRow(ctx,
 		`SELECT count(*) FROM client_notifications n
 		 JOIN products p ON p.id = n.product_id
-		 WHERE p.code = $1 AND n.read_at IS NULL`, code,
+		 WHERE p.code = $1 AND n.reporter_id = $2 AND n.read_at IS NULL`,
+		code, reporterFrom(ctx).ID,
 	).Scan(&n)
 	return n, err
 }
@@ -50,9 +51,9 @@ func (s *Store) Notifications(ctx context.Context, code, after string) (HelpNoti
 		`SELECT n.id::text, n.ticket_id::text, n.ticket_number, n.kind,
 		        (n.read_at IS NOT NULL), n.created_at
 		 FROM client_notifications n JOIN products p ON p.id = n.product_id
-		 WHERE p.code = $1 AND ($2::text = '' OR n.id < $2::text::uuid)
+		 WHERE p.code = $1 AND n.reporter_id = $4 AND ($2::text = '' OR n.id < $2::text::uuid)
 		 ORDER BY n.id DESC
-		 LIMIT $3`, code, after, notifPageSize+1)
+		 LIMIT $3`, code, after, notifPageSize+1, reporterFrom(ctx).ID)
 	if err != nil {
 		return page, err
 	}
@@ -84,7 +85,8 @@ func (s *Store) MarkNotificationRead(ctx context.Context, code, id string) (int,
 		`UPDATE client_notifications n SET read_at = now()
 		 FROM products p
 		 WHERE p.id = n.product_id AND p.code = $1 AND n.id = $2::uuid AND n.read_at IS NULL
-		 RETURNING n.id::text`, code, id,
+		   AND n.reporter_id = $3
+		 RETURNING n.id::text`, code, id, reporterFrom(ctx).ID,
 	).Scan(&got)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return 0, err
@@ -92,7 +94,7 @@ func (s *Store) MarkNotificationRead(ctx context.Context, code, id string) (int,
 	return s.Unread(ctx, code)
 }
 
-// MarkAllNotificationsRead menandai semua notifikasi satu produk sudah dibaca.
+// MarkAllNotificationsRead menandai semua notifikasi milik satu pelapor sudah dibaca.
 func (s *Store) MarkAllNotificationsRead(ctx context.Context, code string) error {
 	var n int
 	return s.db.QueryRow(ctx,
@@ -100,8 +102,9 @@ func (s *Store) MarkAllNotificationsRead(ctx context.Context, code string) error
 		   UPDATE client_notifications n SET read_at = now()
 		   FROM products p
 		   WHERE p.id = n.product_id AND p.code = $1 AND n.read_at IS NULL
+		     AND n.reporter_id = $2
 		   RETURNING 1
-		 ) SELECT count(*) FROM u`, code,
+		 ) SELECT count(*) FROM u`, code, reporterFrom(ctx).ID,
 	).Scan(&n)
 }
 

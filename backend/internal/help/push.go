@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -14,27 +15,39 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// Hanya layanan push resmi browser yang boleh dihubungi server.
+func allowedPushEndpoint(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || (u.Port() != "" && u.Port() != "443") {
+		return false
+	}
+	h := u.Hostname()
+	return h == "fcm.googleapis.com" || h == "web.push.apple.com" ||
+		strings.HasSuffix(h, ".push.services.mozilla.com") ||
+		strings.HasSuffix(h, ".notify.windows.com")
+}
+
 type PushKeys struct{ Public, Private, Subject string }
 
 type pushRow struct {
-	ProductID, Code, Name, TicketID, TicketNumber, Kind string
+	ProductID, Code, Name, TicketID, TicketNumber, Kind, ReporterID string
 }
 
 type pushSub struct{ Endpoint, P256dh, Auth string }
 
 const savePush = `
-INSERT INTO client_push_subscriptions (product_id, endpoint, p256dh_key, auth_key)
-SELECT p.id, $2::text, $3::text, $4::text
+INSERT INTO client_push_subscriptions (product_id, endpoint, p256dh_key, auth_key, reporter_id)
+SELECT p.id, $2::text, $3::text, $4::text, $5::text
 FROM products p
 WHERE p.code = $1 AND p.is_active AND p.deleted_at IS NULL
 ON CONFLICT (product_id, endpoint) DO UPDATE
-SET p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
+SET reporter_id = excluded.reporter_id, p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
 RETURNING id::text`
 
-// SavePushSubscription menyimpan perangkat klien untuk satu produk.
+// SavePushSubscription menyimpan perangkat klien untuk satu pelapor.
 func (s *Store) SavePushSubscription(ctx context.Context, code, endpoint, p256dh, auth string) error {
 	var id string
-	err := s.db.QueryRow(ctx, savePush, code, endpoint, p256dh, auth).Scan(&id)
+	err := s.db.QueryRow(ctx, savePush, code, endpoint, p256dh, auth, reporterFrom(ctx).ID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errProductNotFound
 	}
@@ -48,7 +61,7 @@ func (s *Store) claimPush(ctx context.Context) ([]pushRow, error) {
 		`UPDATE client_notifications n SET pushed_at = now()
 		 FROM products p
 		 WHERE p.id = n.product_id AND n.pushed_at IS NULL
-		 RETURNING n.product_id::text, p.code, p.name, n.ticket_id::text, n.ticket_number, n.kind`)
+		 RETURNING n.product_id::text, p.code, p.name, n.ticket_id::text, n.ticket_number, n.kind, COALESCE(n.reporter_id, '')`)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +70,7 @@ func (s *Store) claimPush(ctx context.Context) ([]pushRow, error) {
 	var out []pushRow
 	for rows.Next() {
 		var r pushRow
-		if err := rows.Scan(&r.ProductID, &r.Code, &r.Name, &r.TicketID, &r.TicketNumber, &r.Kind); err != nil {
+		if err := rows.Scan(&r.ProductID, &r.Code, &r.Name, &r.TicketID, &r.TicketNumber, &r.Kind, &r.ReporterID); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
@@ -65,10 +78,10 @@ func (s *Store) claimPush(ctx context.Context) ([]pushRow, error) {
 	return out, rows.Err()
 }
 
-func (s *Store) pushSubs(ctx context.Context, productID string) ([]pushSub, error) {
+func (s *Store) pushSubs(ctx context.Context, productID, reporterID string) ([]pushSub, error) {
 	rows, err := s.db.Query(ctx,
 		`SELECT endpoint, p256dh_key, auth_key FROM client_push_subscriptions
-		 WHERE product_id = $1::uuid`, productID)
+		 WHERE product_id = $1::uuid AND reporter_id = $2`, productID, reporterID)
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +125,9 @@ func (h *handler) registerPush(api huma.API, tags []string) {
 }
 
 func (h *handler) savePushSubscription(ctx context.Context, in *pushSubInput) (*struct{}, error) {
+	if !allowedPushEndpoint(in.Body.Endpoint) {
+		return nil, huma.Error422UnprocessableEntity("Alamat notifikasi tidak didukung.")
+	}
 	if _, err := h.store.Product(ctx, in.Code); err != nil {
 		return nil, h.fail(ctx, err)
 	}
@@ -158,16 +174,21 @@ func (s *Store) pushClients(ctx context.Context, keys PushKeys, logger *slog.Log
 		return err
 	}
 
-	client := &http.Client{Timeout: 10 * time.Second}
-	subsByProduct := map[string][]pushSub{}
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+		// Jangan ikuti pengalihan ke alamat lain.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	subsByOwner := map[string][]pushSub{}
 
 	for _, n := range rows {
-		subs, ok := subsByProduct[n.ProductID]
+		owner := n.ProductID + "/" + n.ReporterID
+		subs, ok := subsByOwner[owner]
 		if !ok {
-			if subs, err = s.pushSubs(ctx, n.ProductID); err != nil {
+			if subs, err = s.pushSubs(ctx, n.ProductID, n.ReporterID); err != nil {
 				return err
 			}
-			subsByProduct[n.ProductID] = subs
+			subsByOwner[owner] = subs
 		}
 
 		message, err := json.Marshal(map[string]string{
@@ -180,6 +201,9 @@ func (s *Store) pushClients(ctx context.Context, keys PushKeys, logger *slog.Log
 		}
 
 		for _, sub := range subs {
+			if !allowedPushEndpoint(sub.Endpoint) {
+				continue
+			}
 			res, err := webpush.SendNotificationWithContext(ctx, message,
 				&webpush.Subscription{
 					Endpoint: sub.Endpoint,

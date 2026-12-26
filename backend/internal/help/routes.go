@@ -100,6 +100,9 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 	h := &handler{store: store, logger: logger, uploadDir: uploadDir()}
 	tags := []string{"Bantuan"}
 
+		// Harus sebelum pendaftaran rute.
+	api.UseMiddleware(h.requireReporter(api))
+
 	huma.Register(api, huma.Operation{
 		OperationID: "help-get-product", Method: http.MethodGet, Path: "/v1/help/{code}",
 		Summary: "Produk untuk halaman Bantuan", Tags: tags,
@@ -135,6 +138,8 @@ func Register(api huma.API, store *Store, logger *slog.Logger) {
 		Summary: "Klien mengunggah gambar lampiran", Tags: tags,
 		DefaultStatus: http.StatusCreated, MaxBodyBytes: maxImageBytes + 1<<20,
 	}, h.uploadAttachment)
+
+	h.registerSession(api, tags)
 
 	h.registerNotifications(api, tags)
 
@@ -288,6 +293,8 @@ func (h *handler) fail(ctx context.Context, err error) error {
 		return huma.Error409Conflict("Aduan baru bisa diselesaikan setelah CS menandai masalahnya sudah diperbaiki.")
 	case errors.Is(err, errCannotReopen):
 		return huma.Error409Conflict("Aduan ini belum ditandai selesai oleh CS.")
+	case errors.Is(err, errKeyReused):
+		return huma.Error409Conflict("Aduan sebelumnya sudah terkirim. Cek Daftar aduan sebelum mengirim lagi.")
 	case errors.Is(err, errTooManyFiles):
 		return huma.Error422UnprocessableEntity("Batas jumlah foto sudah tercapai.")
 	}
