@@ -55,10 +55,11 @@ func RateLimit(next http.Handler) http.Handler {
 			ip = r.RemoteAddr
 		}
 		lim, wait := l.get("all "+ip, time.Second, 60), "1"
-		// Kirim aduan, unggah, dan masuk sesi dibatasi lebih ketat.
+		// Kirim aduan, balasan, unggah, dan masuk sesi dibatasi lebih ketat.
 		p := r.URL.Path
 		if r.Method == http.MethodPost && (strings.HasSuffix(p, "/tickets") ||
-			strings.HasSuffix(p, "/attachments") || strings.HasSuffix(p, "/session")) {
+			strings.HasSuffix(p, "/attachments") || strings.HasSuffix(p, "/session") ||
+			strings.HasSuffix(p, "/replies")) {
 			lim, wait = l.get("write "+ip, 10*time.Second, 12), "10"
 		}
 		if !lim.Allow() {

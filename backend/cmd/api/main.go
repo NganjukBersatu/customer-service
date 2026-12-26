@@ -76,6 +76,7 @@ func run(logger *slog.Logger) error {
 	tickets := ticket.NewService(pool)
 	go tickets.RunAutoClose(ctx, logger)
 	ticket.Register(api, tickets, logger)
+	ticket.RegisterSummary(api, pool, logger)
 	notifications := notification.NewService(pool)
 	keys := notification.PushKeys{
 		Public:  cfg.VAPIDPublicKey,
