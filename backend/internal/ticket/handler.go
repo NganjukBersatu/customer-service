@@ -21,6 +21,7 @@ type Item struct {
 	Priority     string    `json:"priority"`
 	Status       string    `json:"status"`
 	CreatedAt    time.Time `json:"created_at"`
+	Flag         string    `json:"flag"`
 }
 
 type Reply struct {
@@ -39,12 +40,13 @@ type Attachment struct {
 }
 
 type listInput struct {
-	History bool   `query:"history"`
-	Status  string `query:"status"`
-	Product string `query:"product"`
-	Search  string `query:"search" maxLength:"150"`
-	After   string `query:"after" format:"uuid"`
-	Limit   int32  `query:"limit" default:"10" minimum:"1" maximum:"100"`
+	History   bool   `query:"history"`
+	Attention bool   `query:"attention"`
+	Status    string `query:"status"`
+	Product   string `query:"product"`
+	Search    string `query:"search" maxLength:"150"`
+	After     string `query:"after" format:"uuid"`
+	Limit     int32  `query:"limit" default:"10" minimum:"1" maximum:"100"`
 }
 
 type listOutput struct {
@@ -111,7 +113,8 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Get(api, "/v1/tickets", func(ctx context.Context, in *listInput) (*listOutput, error) {
 		rows, next, err := s.list(ctx, ticketdb.ListTicketsParams{
 			History: in.History, Status: in.Status, Product: in.Product,
-			Search: in.Search, After: in.After, PageLimit: in.Limit,
+			Attention: in.Attention,
+			Search:    in.Search, After: in.After, PageLimit: in.Limit,
 		})
 		if err != nil {
 			return nil, fail(err)
@@ -145,7 +148,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 			return nil, fail(err)
 		}
 		out := &detailOutput{}
-		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt}
+		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt, ""}
 		out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Version = row.Version
 		out.Body.Replies = make([]Reply, 0, len(replies))

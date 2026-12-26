@@ -216,25 +216,41 @@ func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepli
 
 const listTickets = `-- name: ListTickets :many
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at
+       t.priority, t.status, t.created_at,
+       (CASE
+          WHEN t.status IN ('closed', 'rejected') THEN ''
+          WHEN last.author = 'client' THEN 'client'
+          WHEN last.author IS NULL AND t.status = 'waiting' THEN 'new'
+          ELSE ''
+        END)::text AS flag
 FROM tickets t
 JOIN products p ON p.id = t.product_id
+LEFT JOIN LATERAL (
+  SELECT r.author FROM replies r
+  WHERE r.ticket_id = t.id AND r.deleted_at IS NULL
+  ORDER BY r.created_at DESC, r.id DESC
+  LIMIT 1
+) last ON true
 WHERE t.deleted_at IS NULL
   AND (t.status IN ('closed', 'rejected')) = $1::bool
-  AND ($2::text = '' OR t.status = $2::text)
-  AND ($3::text = '' OR p.name = $3::text)
-  AND ($4::text = ''
-       OR strpos(lower(t.ticket_number || ' ' || t.title), lower($4::text)) > 0)
-  AND ($5::text = '' OR EXISTS (
+  AND (NOT $2::bool
+       OR last.author = 'client'
+       OR (last.author IS NULL AND t.status = 'waiting'))
+  AND ($3::text = '' OR t.status = $3::text)
+  AND ($4::text = '' OR p.name = $4::text)
+  AND ($5::text = ''
+       OR strpos(lower(t.ticket_number || ' ' || t.title), lower($5::text)) > 0)
+  AND ($6::text = '' OR EXISTS (
        SELECT 1 FROM tickets c
-       WHERE c.id = NULLIF($5::text, '')::uuid
+       WHERE c.id = NULLIF($6::text, '')::uuid
          AND (t.priority_rank, t.created_at, t.id) > (c.priority_rank, c.created_at, c.id)))
 ORDER BY t.priority_rank, t.created_at, t.id
-LIMIT $6::int
+LIMIT $7::int
 `
 
 type ListTicketsParams struct {
 	History   bool
+	Attention bool
 	Status    string
 	Product   string
 	Search    string
@@ -250,11 +266,13 @@ type ListTicketsRow struct {
 	Priority     string
 	Status       string
 	CreatedAt    time.Time
+	Flag         string
 }
 
 func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error) {
 	rows, err := q.db.Query(ctx, listTickets,
 		arg.History,
+		arg.Attention,
 		arg.Status,
 		arg.Product,
 		arg.Search,
@@ -276,6 +294,7 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 			&i.Priority,
 			&i.Status,
 			&i.CreatedAt,
+			&i.Flag,
 		); err != nil {
 			return nil, err
 		}
