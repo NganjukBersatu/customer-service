@@ -68,6 +68,7 @@ func run(logger *slog.Logger) error {
 	auth.Register(api, authService, auth.Options{
 		CookieSecure:   cfg.CookieSecure,
 		PublicPrefixes: publicRoutes,
+		TrustedProxies: cfg.TrustedProxies,
 	}, logger)
 
 	announcement.Register(api, announcement.NewStore(pool), logger)

@@ -16,7 +16,7 @@ type NotificationItem struct {
 	TicketNumber string    `json:"ticket_number"`
 	ProductName  string    `json:"product_name"`
 	Priority     string    `json:"priority"`
-	Kind         string    `json:"kind" enum:"new_ticket,reopened"`
+	Kind         string    `json:"kind" enum:"new_ticket,reopened,client_reply"`
 	IsRead       bool      `json:"is_read"`
 	CreatedAt    time.Time `json:"created_at"`
 }

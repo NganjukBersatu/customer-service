@@ -19,6 +19,7 @@ var (
 	errNotFound      = errors.New("ticket not found")
 	errReplyRequired = errors.New("reply required")
 	errTitleRequired = errors.New("announcement title required")
+	errStale         = errors.New("ticket changed")
 )
 
 type Service struct{ pool *pgxpool.Pool }
@@ -110,7 +111,10 @@ func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, a
 		return fmt.Errorf("update ticket: %w", err)
 	}
 	if n == 0 {
-		return errNotFound
+		if _, err := q.GetTicket(ctx, p.ID); errors.Is(err, pgx.ErrNoRows) {
+			return errNotFound
+		}
+		return errStale
 	}
 	if p.Reply != "" {
 		n, err = q.CreateReply(ctx, ticketdb.CreateReplyParams{TicketID: p.ID, Body: p.Reply})

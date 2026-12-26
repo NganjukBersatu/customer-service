@@ -7,25 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"strings"
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5"
-)
 
-// Hanya layanan push resmi browser yang boleh dihubungi server.
-func allowedPushEndpoint(raw string) bool {
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.User != nil || (u.Port() != "" && u.Port() != "443") {
-		return false
-	}
-	h := u.Hostname()
-	return h == "fcm.googleapis.com" || h == "web.push.apple.com" ||
-		strings.HasSuffix(h, ".push.services.mozilla.com") ||
-		strings.HasSuffix(h, ".notify.windows.com")
-}
+	"github.com/NganjukBersatu/customer-service/backend/internal/pushurl"
+)
 
 type PushKeys struct{ Public, Private, Subject string }
 
@@ -125,7 +114,7 @@ func (h *handler) registerPush(api huma.API, tags []string) {
 }
 
 func (h *handler) savePushSubscription(ctx context.Context, in *pushSubInput) (*struct{}, error) {
-	if !allowedPushEndpoint(in.Body.Endpoint) {
+	if !pushurl.Allowed(in.Body.Endpoint) {
 		return nil, huma.Error422UnprocessableEntity("Alamat notifikasi tidak didukung.")
 	}
 	if _, err := h.store.Product(ctx, in.Code); err != nil {
@@ -201,7 +190,7 @@ func (s *Store) pushClients(ctx context.Context, keys PushKeys, logger *slog.Log
 		}
 
 		for _, sub := range subs {
-			if !allowedPushEndpoint(sub.Endpoint) {
+			if !pushurl.Allowed(sub.Endpoint) {
 				continue
 			}
 			res, err := webpush.SendNotificationWithContext(ctx, message,

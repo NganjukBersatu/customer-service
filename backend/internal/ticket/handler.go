@@ -21,13 +21,15 @@ type Item struct {
 	Priority     string    `json:"priority"`
 	Status       string    `json:"status"`
 	CreatedAt    time.Time `json:"created_at"`
+	Flag         string    `json:"flag"`
 }
 
 type Reply struct {
-	ID        string    `json:"id"`
-	Author    string    `json:"author"`
-	Body      string    `json:"body"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         string    `json:"id"`
+	Author     string    `json:"author"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"created_at"`
+	IsFollowUp bool      `json:"is_follow_up"`
 }
 
 type Attachment struct {
@@ -38,12 +40,13 @@ type Attachment struct {
 }
 
 type listInput struct {
-	History bool   `query:"history"`
-	Status  string `query:"status"`
-	Product string `query:"product"`
-	Search  string `query:"search" maxLength:"150"`
-	After   string `query:"after" format:"uuid"`
-	Limit   int32  `query:"limit" default:"10" minimum:"1" maximum:"100"`
+	History   bool   `query:"history"`
+	Attention bool   `query:"attention"`
+	Status    string `query:"status"`
+	Product   string `query:"product"`
+	Search    string `query:"search" maxLength:"150"`
+	After     string `query:"after" format:"uuid"`
+	Limit     int32  `query:"limit" default:"10" minimum:"1" maximum:"100"`
 }
 
 type listOutput struct {
@@ -75,14 +78,16 @@ type detailOutput struct {
 		Description string       `json:"description"`
 		Replies     []Reply      `json:"replies"`
 		Attachments []Attachment `json:"attachments"`
+		Version     string       `json:"version"`
 	}
 }
 
 type followUpInput struct {
 	ID   string `path:"id" format:"uuid"`
 	Body struct {
-		Status string `json:"status" enum:"waiting,in_progress,resolved,rejected"`
-		Reply  string `json:"reply" maxLength:"5000"`
+		Status   string    `json:"status" enum:"waiting,in_progress,resolved,rejected"`
+		Version  string    `json:"version" minLength:"1"`
+		Reply    string    `json:"reply" maxLength:"5000"`
 		Announce *Announce `json:"announce,omitempty"`
 	}
 }
@@ -91,12 +96,14 @@ type followUpInput struct {
 func Register(api huma.API, s *Service, logger *slog.Logger) {
 	fail := func(err error) error {
 		switch {
+		case errors.Is(err, errStale):
+			return huma.Error409Conflict("ticket changed")
 		case errors.Is(err, errNotFound):
 			return huma.Error404NotFound("ticket not found")
 		case errors.Is(err, errReplyRequired):
 			return huma.NewError(http.StatusBadRequest, "reply required")
 		case errors.Is(err, errTitleRequired):
-	        return huma.NewError(http.StatusBadRequest, "announcement title required")
+			return huma.NewError(http.StatusBadRequest, "announcement title required")
 
 		}
 		logger.Error("ticket request failed", "error", err)
@@ -106,7 +113,8 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Get(api, "/v1/tickets", func(ctx context.Context, in *listInput) (*listOutput, error) {
 		rows, next, err := s.list(ctx, ticketdb.ListTicketsParams{
 			History: in.History, Status: in.Status, Product: in.Product,
-			Search: in.Search, After: in.After, PageLimit: in.Limit,
+			Attention: in.Attention,
+			Search:    in.Search, After: in.After, PageLimit: in.Limit,
 		})
 		if err != nil {
 			return nil, fail(err)
@@ -140,18 +148,19 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 			return nil, fail(err)
 		}
 		out := &detailOutput{}
-		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt}
+		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt, ""}
 		out.Body.Category, out.Body.Description = row.Category, row.Description
+		out.Body.Version = row.Version
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
-				out.Body.Replies = append(out.Body.Replies, Reply{
-				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt,
+			out.Body.Replies = append(out.Body.Replies, Reply{
+				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt, IsFollowUp: r.IsFollowUp,
 			})
 		}
 		out.Body.Attachments = make([]Attachment, 0, len(files))
 		for _, f := range files {
 			out.Body.Attachments = append(out.Body.Attachments, Attachment{
-			ID: f.ID, ContentType: f.ContentType, SizeBytes: f.SizeBytes, ReplyID: f.ReplyID,
+				ID: f.ID, ContentType: f.ContentType, SizeBytes: f.SizeBytes, ReplyID: f.ReplyID,
 			})
 		}
 		return out, nil
@@ -176,7 +185,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
 		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
-			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply,
+			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply, Version: in.Body.Version,
 		}, in.Body.Announce)
 		if err != nil {
 			return nil, fail(err)

@@ -144,7 +144,7 @@ watch(() => route.params.id, load, { immediate: true })
               : ''
           "
         />
-        <strong style="align-self: center">Aduan ke-{{ round }}</strong>
+        <strong v-if="round > 1" style="align-self: center">Aduan ke-{{ round }}</strong>
       </div>
       <p class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
 
@@ -186,10 +186,10 @@ watch(() => route.params.id, load, { immediate: true })
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
       <template v-for="r in thread" :key="r.id">
-        <p v-if="r.newRound"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <p v-if="r.newRound && round > 1"><strong>Aduan ke-{{ r.round }}</strong></p>
         <div class="bn-reply">
           <small class="muted">
-            {{ r.author === 'cs' ? 'Tim CS' : r.is_follow_up ? 'Anda' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
+            {{ r.author === 'cs' ? 'Tim CS' : r.is_follow_up ? 'Balasan Anda' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
           </small>
           <p class="bn-text">{{ r.body }}</p>
           <div v-if="imagesOf(r.id).length" class="bn-imgs">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../../components/AppIcon.vue'
 import AduanBadge from '../../components/AduanBadge.vue'
@@ -7,7 +7,10 @@ import { formatDate } from '../../foundation/format-date'
 import { PRIORITY_META, type Ticket } from './ticket-api'
 import { TICKET_TEXT as text } from './ticket-text'
 
-defineProps<{ tickets: Ticket[] }>()
+const props = defineProps<{ tickets: Ticket[] }>()
+const showFlag = computed(() =>
+  props.tickets.some((t) => t.status !== 'closed' && t.status !== 'rejected'),
+)
 
 // Hanya dipakai di tampilan mobile: id aduan yang rinciannya sedang dibuka.
 const expanded = ref<Set<string>>(new Set())
@@ -38,6 +41,7 @@ function isUrgent(t: Ticket) {
         <tr>
           <th>{{ text.number }}</th>
           <th>{{ text.subject }}</th>
+          <th v-if="showFlag">{{ text.flag }}</th>
           <th>{{ text.product }}</th>
           <th>{{ text.priority }}</th>
           <th>{{ text.status }}</th>
@@ -53,6 +57,10 @@ function isUrgent(t: Ticket) {
           <td :data-label="text.number" class="number">{{ t.ticket_number }}</td>
           <td :data-label="text.subject" class="col-subject">
             <RouterLink :to="`/cs/aduan/${t.id}`">{{ t.title }}</RouterLink>
+          </td>
+          <td v-if="showFlag" :data-label="text.flag" class="col-flag">
+            <span v-if="t.flag" class="flag">{{ t.flag === 'new' ? text.flagNew : text.flagClient }}</span>
+            <span v-else class="muted">Sudah ditangani</span>
           </td>
           <td :data-label="text.product" class="col-product detail">{{ t.product_name }}</td>
           <td :data-label="text.priority" class="col-priority detail">
@@ -102,6 +110,15 @@ td {
 th {
   font-size: 12px;
   color: var(--muted);
+}
+
+.flag {
+  border: 1px solid var(--control);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .number {
@@ -196,6 +213,14 @@ th {
 
   .col-subject {
     order: 2;
+  }
+
+    .col-flag {
+    order: 2;
+  }
+
+  td.none {
+    display: none;
   }
 
   .col-status {

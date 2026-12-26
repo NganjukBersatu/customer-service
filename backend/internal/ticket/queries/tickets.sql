@@ -1,10 +1,25 @@
 -- name: ListTickets :many
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at
+       t.priority, t.status, t.created_at,
+       (CASE
+          WHEN t.status IN ('closed', 'rejected') THEN ''
+          WHEN last.author = 'client' THEN 'client'
+          WHEN last.author IS NULL AND t.status = 'waiting' THEN 'new'
+          ELSE ''
+        END)::text AS flag
 FROM tickets t
 JOIN products p ON p.id = t.product_id
+LEFT JOIN LATERAL (
+  SELECT r.author FROM replies r
+  WHERE r.ticket_id = t.id AND r.deleted_at IS NULL
+  ORDER BY r.created_at DESC, r.id DESC
+  LIMIT 1
+) last ON true
 WHERE t.deleted_at IS NULL
   AND (t.status IN ('closed', 'rejected')) = sqlc.arg(history)::bool
+  AND (NOT sqlc.arg(attention)::bool
+       OR last.author = 'client'
+       OR (last.author IS NULL AND t.status = 'waiting'))
   AND (sqlc.arg(status)::text = '' OR t.status = sqlc.arg(status)::text)
   AND (sqlc.arg(product)::text = '' OR p.name = sqlc.arg(product)::text)
   AND (sqlc.arg(search)::text = ''
@@ -18,7 +33,8 @@ LIMIT sqlc.arg(page_limit)::int;
 
 -- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at, t.category, t.description
+       t.priority, t.status, t.created_at, t.category, t.description,
+       t.updated_at::text AS version
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
@@ -27,7 +43,7 @@ WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
 SELECT name FROM products WHERE deleted_at IS NULL ORDER BY name;
 
 -- name: ListReplies :many
-SELECT id::text AS id, author, body, created_at
+SELECT id::text AS id, author, body, created_at, is_follow_up
 FROM replies
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;
@@ -53,7 +69,8 @@ UPDATE tickets SET
   resolved_at = CASE WHEN sqlc.arg(status)::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
   closed_at = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL;
+WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND updated_at::text = sqlc.arg(version)::text;
 
 -- name: CreateReply :execrows
 INSERT INTO replies (ticket_id, user_id, body)

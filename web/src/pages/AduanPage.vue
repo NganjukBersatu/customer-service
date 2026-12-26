@@ -5,7 +5,7 @@ import TicketTable from '../domains/ticket/TicketTable.vue'
 import { TICKET_TEXT as text } from '../domains/ticket/ticket-text'
 import { useTicketList } from '../domains/ticket/use-ticket-list'
 
-const { rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous } =
+const { attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous } =
   useTicketList()
 </script>
 
@@ -33,7 +33,9 @@ const { rows, products, state, query, status, product, page, hasNext, filtering,
         :products="products"
         :statuses="['waiting', 'in_progress', 'resolved']"
       />
-      <p v-if="!rows.length" role="status">{{ text.noMatch }}</p>
+      <p v-if="!rows.length" role="status">
+        {{ attention && !query && !status && !product ? text.noAttention : text.noMatch }}
+      </p>
       <TicketTable v-else :tickets="rows" />
       <div class="pager">
         <span class="muted">{{ text.showing(rows.length) }}</span>
@@ -44,6 +46,14 @@ const { rows, products, state, query, status, product, page, hasNext, filtering,
           <button class="btn" type="button" :disabled="!hasNext" @click="next">
             {{ text.next }}<AppIcon name="chevron-right" />
           </button>
+                <div class="tabs">
+        <button class="btn" :class="{ primary: attention }" type="button" :aria-pressed="attention" @click="attention = true">
+          {{ text.attention }}
+        </button>
+        <button class="btn" :class="{ primary: !attention }" type="button" :aria-pressed="!attention" @click="attention = false">
+          {{ text.all }}
+        </button>
+      </div>
         </div>
       </div>
     </template>
@@ -51,6 +61,13 @@ const { rows, products, state, query, status, product, page, hasNext, filtering,
 </template>
 
 <style scoped>
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
 .card {
   margin-top: 20px;
 }

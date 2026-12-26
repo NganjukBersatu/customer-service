@@ -5,9 +5,10 @@ import (
 	"errors"
 	"log/slog"
 	"math"
-	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -19,6 +20,7 @@ import (
 type Options struct {
 	CookieSecure   bool
 	PublicPrefixes []string
+	TrustedProxies []netip.Prefix
 }
 
 type UserBody struct {
@@ -35,12 +37,18 @@ type loginInput struct {
 		Username string `json:"username" minLength:"1" maxLength:"50"`
 		Password string `json:"password" minLength:"1" maxLength:"128"`
 	}
-	ip string
+	remote    string
+	forwarded []string
 }
 
 // Resolve mencatat alamat IP pemanggil untuk pembatas laju.
 func (i *loginInput) Resolve(ctx huma.Context) []error {
-	i.ip = clientIP(ctx.RemoteAddr())
+	i.remote = ctx.RemoteAddr()
+	ctx.EachHeader(func(name, value string) {
+		if strings.EqualFold(name, "X-Forwarded-For") {
+			i.forwarded = append(i.forwarded, value)
+		}
+	})
 	return nil
 }
 
@@ -59,14 +67,6 @@ type logoutOutput struct {
 
 type meOutput struct {
 	Body sessionBody
-}
-
-func clientIP(remote string) string {
-	host, _, err := net.SplitHostPort(remote)
-	if err != nil {
-		return remote
-	}
-	return host
 }
 
 func tooManyAttempts(wait time.Duration) error {
@@ -103,18 +103,15 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 	}
 
 	huma.Post(api, "/v1/auth/login", func(ctx context.Context, in *loginInput) (*loginOutput, error) {
-		if ok, wait := limiter.allow(in.ip); !ok {
+		if ok, wait := limiter.allow(clientIP(in.remote, in.forwarded, opts.TrustedProxies)); !ok {
 			return nil, tooManyAttempts(wait)
 		}
 
 		token, user, err := s.login(ctx, in.Body.Username, in.Body.Password)
-		var locked *lockedError
 		switch {
 		case err == nil:
 		case errors.Is(err, errInvalidCredentials):
 			return nil, httpapi.NewCodedError(http.StatusUnauthorized, "invalid_credentials", "invalid credentials")
-		case errors.As(err, &locked):
-			return nil, tooManyAttempts(locked.retryAfter)
 		default:
 			logger.Error("login failed", "error", err)
 			return nil, huma.Error500InternalServerError("internal error")
