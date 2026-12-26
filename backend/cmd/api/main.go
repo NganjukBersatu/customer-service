@@ -97,7 +97,7 @@ func run(logger *slog.Logger) error {
 	
 	srv := &http.Server{
 		Addr:              cfg.AppAddr,
-		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(mux)),
+		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(help.RateLimit(mux))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

@@ -3,7 +3,8 @@ import { computed, inject, nextTick, reactive, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import FilePreview from '../components/FilePreview.vue'
 import ImageEditor from '../components/ImageEditor.vue'
-import { errorMessage } from '../lib/api'
+import { ApiError, errorMessage } from '../lib/api'
+import AddPhotos from '../domains/bantuan/AddPhotos.vue'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   CATEGORIES,
@@ -60,7 +61,7 @@ const doneHeading = ref<HTMLElement | null>(null)
 const sendError = ref('')
 const busy = ref(false)
 const idemKey = ref(newKey())
-const done = ref<{ number: string; failed: string[] } | null>(null)
+const done = ref<{ id: string; number: string; failed: File[]; left: number } | null>(null)
 
 const errorList = computed(() => (Object.keys(errors) as FieldKey[]).filter((k) => errors[k]))
 
@@ -181,20 +182,30 @@ async function submit() {
       priority: form.priority as TicketPriority,
     })
     // Gambar diunggah satu per satu. Kegagalan satu gambar tidak membatalkan aduan.
-    const failed: string[] = []
+    const failed: File[] = []
     for (const f of files.value) {
       try {
         await uploadAttachment(product.value.code, created.id, f)
-      } catch (e) {
-        failed.push(`${f.name}: ${errorMessage(e)}`)
+      } catch {
+        failed.push(f)
       }
     }
-    done.value = { number: created.ticket_number, failed }
+    done.value = {
+      id: created.id,
+      number: created.ticket_number,
+      failed,
+      left: MAX_FILES - (files.value.length - failed.length),
+    }
     resetForm()
     await nextTick()
     doneHeading.value?.focus()
   } catch (e) {
-    sendError.value = errorMessage(e)
+    if (e instanceof ApiError && e.status === 409) {
+      sendError.value = T.alreadySent
+      idemKey.value = newKey()
+    } else {
+      sendError.value = errorMessage(e)
+    }
   } finally {
     busy.value = false
   }
@@ -213,13 +224,13 @@ function startOver() {
       <p>{{ T.doneNumber }}</p>
       <p class="bn-num">{{ done.number }}</p>
       <p class="muted">{{ T.doneHint }}</p>
-      <div v-if="done.failed.length" class="banner rejected" role="alert">
-        <AppIcon name="circle-alert" />
-        <span>
-          {{ T.uploadFailed }}
-          <span v-for="line in done.failed" :key="line" style="display: block">{{ line }}</span>
-        </span>
-      </div>
+      <AddPhotos
+        v-if="done.failed.length"
+        :code="product.code"
+        :ticket-id="done.id"
+        :max="done.left"
+        :files="done.failed"
+      />
       <div class="bn-btns">
         <RouterLink
           class="btn primary"
@@ -252,7 +263,7 @@ function startOver() {
           <small id="bn-product-hint" class="muted">{{ T.productHint }}</small>
         </div>
 
-               <div
+        <div
           id="bn-category"
           class="field half category"
           :class="{ invalid: errors.category }"

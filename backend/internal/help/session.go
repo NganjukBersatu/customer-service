@@ -1,0 +1,190 @@
+package help
+
+import (
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
+)
+
+const (
+	maxTokenAge   = 5 * time.Minute
+	clientSession = 12 * time.Hour
+)
+
+var errBadToken = errors.New("token tidak sah")
+
+// claims adalah isi "kartu pengenal" yang ditandatangani server produk.
+type claims struct {
+	Product string `json:"product"`
+	UserID  string `json:"sub"`
+	Name    string `json:"name,omitempty"`
+	Expires int64  `json:"exp"`
+}
+
+func sign(secret []byte, payload string) []byte {
+	m := hmac.New(sha256.New, secret)
+	m.Write([]byte(payload))
+	return m.Sum(nil)
+}
+
+// Bentuk token: base64url(isi JSON) + "." + base64url(HMAC-SHA256).
+func signToken(secret []byte, c claims) (string, error) {
+	raw, err := json.Marshal(c)
+	if err != nil {
+		return "", err
+	}
+	payload := base64.RawURLEncoding.EncodeToString(raw)
+	return payload + "." + base64.RawURLEncoding.EncodeToString(sign(secret, payload)), nil
+}
+
+func verifyToken(secret []byte, token, product string, now time.Time) (claims, error) {
+	var c claims
+	payload, sig, ok := strings.Cut(token, ".")
+	if !ok {
+		return c, errBadToken
+	}
+	got, err := base64.RawURLEncoding.DecodeString(sig)
+	if err != nil || !hmac.Equal(got, sign(secret, payload)) {
+		return c, errBadToken
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(payload)
+	if err != nil || json.Unmarshal(raw, &c) != nil {
+		return c, errBadToken
+	}
+	exp := time.Unix(c.Expires, 0)
+	n := utf8.RuneCountInString(c.UserID)
+	if c.Product != product || n < 1 || n > 100 ||
+		!exp.After(now) || exp.After(now.Add(maxTokenAge)) {
+		return c, errBadToken
+	}
+	return c, nil
+}
+
+// secretCipher memakai CLIENT_SECRET_KEY (32 byte, base64) untuk mengunci rahasia produk.
+func secretCipher() (cipher.AEAD, error) {
+	key, err := base64.StdEncoding.DecodeString(strings.TrimSpace(os.Getenv("CLIENT_SECRET_KEY")))
+	if err != nil || len(key) != 32 {
+		return nil, errors.New("CLIENT_SECRET_KEY harus 32 byte dalam base64")
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCMWithRandomNonce(block)
+}
+
+func (s *Store) productSecret(ctx context.Context, code string) ([]byte, error) {
+	var sealed []byte
+	err := s.db.QueryRow(ctx,
+		`SELECT client_secret FROM products
+		 WHERE code = $1 AND is_active AND deleted_at IS NULL`, code,
+	).Scan(&sealed)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, errProductNotFound
+	}
+	if err != nil || sealed == nil {
+		return nil, err
+	}
+	gcm, err := secretCipher()
+	if err != nil {
+		return nil, err
+	}
+	return gcm.Open(nil, nil, sealed, []byte(code))
+}
+
+// IssueTestToken hanya untuk uji lokal, sebagai pengganti server produk.
+// Rahasia produk dibuat otomatis bila belum ada.
+func (s *Store) IssueTestToken(ctx context.Context, code, userID, name string) (string, error) {
+	secret, err := s.productSecret(ctx, code)
+	if err != nil {
+		return "", err
+	}
+	if secret == nil {
+		gcm, err := secretCipher()
+		if err != nil {
+			return "", err
+		}
+		secret = make([]byte, 32)
+		rand.Read(secret)
+		var got string
+		err = s.db.QueryRow(ctx,
+			`UPDATE products SET client_secret = $2 WHERE code = $1 RETURNING code`,
+			code, gcm.Seal(nil, nil, secret, []byte(code)),
+		).Scan(&got)
+		if err != nil {
+			return "", err
+		}
+	}
+	return signToken(secret, claims{
+		Product: code, UserID: userID, Name: name,
+		Expires: time.Now().Add(maxTokenAge - time.Second).Unix(),
+	})
+}
+
+func (s *Store) createClientSession(ctx context.Context, c claims) (string, error) {
+	token := rand.Text()
+	sum := sha256.Sum256([]byte(token))
+	var got string
+	err := s.db.QueryRow(ctx,
+		`INSERT INTO client_sessions (token_hash, product_id, reporter_id, reporter_name, expires_at)
+		 SELECT $1, id, $3, NULLIF($4::text, ''), $5 FROM products WHERE code = $2
+		 RETURNING token_hash`,
+		hex.EncodeToString(sum[:]), c.Product, c.UserID, c.Name, time.Now().Add(clientSession),
+	).Scan(&got)
+	return token, err
+}
+
+type sessionInput struct {
+	Code string `path:"code"`
+	Body struct {
+		Token string `json:"token" maxLength:"2048"`
+	}
+}
+type sessionOutput struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+}
+
+func (h *handler) registerSession(api huma.API, tags []string) {
+	huma.Register(api, huma.Operation{
+		OperationID: "help-create-session", Method: http.MethodPost, Path: "/v1/help/{code}/session",
+		Summary: "Tukar token produk dengan sesi pelapor", Tags: tags,
+		DefaultStatus: http.StatusNoContent,
+	}, h.createSession)
+}
+
+func (h *handler) createSession(ctx context.Context, in *sessionInput) (*sessionOutput, error) {
+	secret, err := h.store.productSecret(ctx, in.Code)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	c, err := verifyToken(secret, in.Body.Token, in.Code, time.Now())
+	if secret == nil || err != nil {
+		return nil, huma.Error401Unauthorized("Tautan Bantuan tidak sah atau sudah kedaluwarsa.")
+	}
+	token, err := h.store.createClientSession(ctx, c)
+	if err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	secure, err := strconv.ParseBool(os.Getenv("COOKIE_SECURE"))
+	return &sessionOutput{SetCookie: http.Cookie{
+		Name: "bantuan_" + in.Code, Value: token, Path: "/v1/help/" + in.Code,
+		MaxAge: int(clientSession.Seconds()), HttpOnly: true,
+		Secure: err != nil || secure, SameSite: http.SameSiteLaxMode,
+	}}, nil
+}

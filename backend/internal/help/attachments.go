@@ -47,8 +47,8 @@ func (s *Store) attachmentFile(ctx context.Context, code, ticketID, attID string
 		 JOIN tickets t ON t.id = a.ticket_id
 		 JOIN products p ON p.id = t.product_id
 		 WHERE a.id = $3::uuid AND t.id = $2::uuid AND p.code = $1
-		   AND a.deleted_at IS NULL AND t.deleted_at IS NULL`,
-		code, ticketID, attID,
+		   AND a.deleted_at IS NULL AND t.deleted_at IS NULL AND t.reporter_id = $4`,
+		code, ticketID, attID, reporterFrom(ctx).ID,
 	).Scan(&key, &contentType)
 	return key, contentType, err
 }

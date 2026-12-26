@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import AduanBadge from '../components/AduanBadge.vue'
 import { ApiError, errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
+import ReopenDialog from '../domains/bantuan/ReopenDialog.vue'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   STATUS_FILTERS,
   closeTicket,
+  fetchHelpTicket,
   fetchHelpTickets,
   formatDate,
   helpProductKey,
@@ -124,6 +126,30 @@ async function confirmClose() {
   }
 }
 
+// "Belum selesai" langsung dari daftar, memakai dialog yang sama dengan halaman detail.
+const reopenDlg = ref<InstanceType<typeof ReopenDialog> | null>(null)
+const reopenTarget = ref<{ id: string; used: number } | null>(null)
+
+async function askReopen(t: HelpTicket) {
+  message.value = ''
+  try {
+    const detail = await fetchHelpTicket(product.value.code, t.id)
+    reopenTarget.value = { id: t.id, used: detail.attachments.length }
+    await nextTick()
+    reopenDlg.value?.open()
+  } catch (e) {
+    message.value = errorMessage(e)
+    void load()
+  }
+}
+
+function onReopened(failedFiles: string[]) {
+  message.value = failedFiles.length
+    ? `Aduan dikirim kembali ke CS, tetapi foto gagal: ${failedFiles.join(', ')}. Tambahkan lewat detail aduan.`
+    : 'Aduan dikirim kembali ke CS.'
+  void load()
+}
+
 watch(query, () => {
   clearTimeout(timer)
   timer = setTimeout(() => {
@@ -164,7 +190,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <section class="card" style="margin-top: 20px" :aria-busy="loadState === 'loading'">
       <div v-if="loadState !== 'failed' && (hasFilter || total > 0)" class="bn-tools">
         <input v-model="query" type="search" :aria-label="T.search" :placeholder="T.search" />
-          <FilterSelect
+        <FilterSelect
           v-model="status"
           class="status-filter"
           :label="T.filterStatus"
@@ -241,17 +267,17 @@ onBeforeUnmount(() => clearTimeout(timer))
                 <td
                   v-if="!history"
                   :data-label="T.colAction"
-                  class="col-action detail"
+                  class="col-action"
                   :class="{ 'no-action': r.t.status !== 'resolved' }"
                 >
-                  <button
-                    v-if="r.t.status === 'resolved'"
-                    type="button"
-                    class="btn primary"
-                    @click="askClose(r.t)"
-                  >
-                    {{ T.finish }}
-                  </button>
+                  <div v-if="r.t.status === 'resolved'" class="row-actions">
+                    <button type="button" class="btn primary" @click="askClose(r.t)">
+                      {{ T.finish }}
+                    </button>
+                    <button type="button" class="btn" @click="askReopen(r.t)">
+                      {{ T.notFixed }}
+                    </button>
+                  </div>
                 </td>
                 <td class="toggle">
                   <button
@@ -302,6 +328,16 @@ onBeforeUnmount(() => clearTimeout(timer))
         </button>
       </div>
     </dialog>
+
+    <ReopenDialog
+      v-if="reopenTarget"
+      :key="reopenTarget.id"
+      ref="reopenDlg"
+      :code="product.code"
+      :ticket-id="reopenTarget.id"
+      :used="reopenTarget.used"
+      @done="onReopened"
+    />
   </div>
 </template>
 
@@ -311,6 +347,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 .chevron { display: inline-flex; transform: rotate(90deg); transition: transform 0.2s; }
 .chevron.open { transform: rotate(-90deg); }
 
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .status-filter { min-width: 230px; }
 /* Label disembunyikan supaya sejajar dengan kotak pencarian, tetapi tetap terbaca pembaca layar. */
 .status-filter :deep(.label) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -337,10 +374,15 @@ input,
   .col-priority { order: 5; }
   .col-date { order: 6; }
 
+  /* Di HP tombol tindakan selebar kartu, tanpa label "Aksi". */
+  .col-action::before { content: none; }
+  .row-actions { width: 100%; }
+  .row-actions .btn { flex: 1; min-height: 44px; justify-content: center; }
+
   tr:not(.open) .detail { display: none; }
 
   /* Baris Aksi yang kosong tidak perlu tampil. */
-   tr .no-action { display: none; }
+  tr .no-action { display: none; }
 
   .toggle { display: flex; order: 7; padding-top: 8px; }
   .toggle::before { content: none; }
