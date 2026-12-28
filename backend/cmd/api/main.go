@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/announcement"
 	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/config"
 	"github.com/NganjukBersatu/customer-service/backend/internal/database"
@@ -19,7 +20,6 @@ import (
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification"
 	"github.com/NganjukBersatu/customer-service/backend/internal/product"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket"
-	"github.com/NganjukBersatu/customer-service/backend/internal/announcement"
 )
 
 const shutdownTimeout = 10 * time.Second
@@ -96,11 +96,14 @@ func run(logger *slog.Logger) error {
 		Subject: keys.Subject,
 	}, logger)
 
-	
 	srv := &http.Server{
-		Addr:              cfg.AppAddr,
-		Handler:           httpapi.RequestID(http.NewCrossOriginProtection().Handler(help.RateLimit(mux))),
+		Addr: cfg.AppAddr,
+		Handler: httpapi.RequestID(secureHeaders(cfg.DocsEnabled,
+			http.NewCrossOriginProtection().Handler(help.RateLimit(mux)))),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      90 * time.Second,
+		IdleTimeout:       120 * time.Second,
 	}
 
 	errCh := make(chan error, 1)

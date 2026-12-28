@@ -26,6 +26,7 @@ type Config struct {
 	SessionMax      time.Duration
 	CookieSecure    bool
 	TrustedProxies  []netip.Prefix
+	DocsEnabled     bool
 }
 
 // Load membaca konfigurasi sekali saat mulai dan menolak nilai yang salah.
@@ -92,6 +93,16 @@ func Load() (Config, error) {
 			errs = append(errs, errors.New("COOKIE_SECURE must be true or false"))
 		} else {
 			cfg.CookieSecure = secure
+		}
+	}
+
+	// Dokumentasi API mati sebagai bawaan; nyalakan hanya saat pengembangan.
+	if raw := strings.TrimSpace(os.Getenv("API_DOCS")); raw != "" {
+		enabled, err := strconv.ParseBool(raw)
+		if err != nil {
+			errs = append(errs, errors.New("API_DOCS must be true or false"))
+		} else {
+			cfg.DocsEnabled = enabled
 		}
 	}
 
