@@ -124,7 +124,7 @@ const groups = [
   <aside class="side" :class="{ open: menuOpen, collapsed }">
     <div class="brand">
       <span class="brand-mini" aria-hidden="true">CS</span>
-      <span class="brand-full">Customer Service<small>Panel Mentor</small></span>
+      <span class="brand-full">Customer Service<small>Panel CS</small></span>
       <button
         class="btn toggle"
         type="button"
