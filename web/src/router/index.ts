@@ -112,6 +112,17 @@ const router = createRouter({
       meta: { title: 'Status layanan' },
       component: () => import('../pages/StatusPublikPage.vue'),
     },
+
+    
+    // Alamat yang tidak cocok dengan rute mana pun. Harus paling bawah.
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'tidak-ditemukan',
+      meta: { title: 'Halaman tidak ditemukan' },
+      component: () => import('../pages/TidakDitemukanPage.vue'),
+    },
+
+    
   ],
 })
 
