@@ -4,6 +4,7 @@ export interface Notification {
   id: string
   ticket_id: string
   ticket_number: string
+  title: string
   product_name: string
   priority: string
   kind: NotificationKind
@@ -25,3 +26,6 @@ export async function fetchNotifications(
 
 export const markRead = (id: string) => request(`/v1/notifications/${id}`, 'PATCH')
 export const markAllRead = () => request('/v1/notifications:readAll', 'POST')
+
+export const markTicketRead = (ticketId: string) =>
+  request(`/v1/notifications/tickets/${ticketId}`, 'PATCH')

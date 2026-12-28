@@ -14,6 +14,7 @@ type NotificationItem struct {
 	ID           string    `json:"id"`
 	TicketID     string    `json:"ticket_id"`
 	TicketNumber string    `json:"ticket_number"`
+	Title        string    `json:"title"`
 	ProductName  string    `json:"product_name"`
 	Priority     string    `json:"priority"`
 	Kind         string    `json:"kind" enum:"new_ticket,reopened,client_reply"`
@@ -60,6 +61,13 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 
 	huma.Patch(api, "/v1/notifications/{id}", func(ctx context.Context, in *idInput) (*struct{}, error) {
 		if err := s.markRead(ctx, in.ID); err != nil {
+			return nil, fail(err)
+		}
+		return nil, nil
+	})
+
+	huma.Patch(api, "/v1/notifications/tickets/{id}", func(ctx context.Context, in *idInput) (*struct{}, error) {
+		if err := s.markTicketRead(ctx, in.ID); err != nil {
 			return nil, fail(err)
 		}
 		return nil, nil

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { unreadCount } from '../domains/notification/unread'
+import { refreshUnread, unreadCount } from '../domains/notification/unread'
+import { markTicketRead } from '../domains/notification/notification-api'
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDate, formatDateTime } from '../foundation/format-date'
@@ -49,10 +50,21 @@ function imagesOf(replyId = '') {
 
 const updated = ref(false)
 
+// aduan sudah dilihat: notifikasinya ditandai terbaca
+async function markSeen(id: string) {
+  try {
+    await markTicketRead(id)
+    await refreshUnread()
+  } catch {
+    // gagal menandai: aduan tetap tampil, dicoba lagi saat dibuka berikutnya
+  }
+}
+
 async function load() {
   try {
     ticket.value = await fetchTicket(String(route.params.id))
     updated.value = false
+    markSeen(ticket.value.id)
   } catch {
     ticket.value = undefined
   }
@@ -94,6 +106,9 @@ onMounted(load)
       </div>
       <p class="muted">
         {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
+      </p>
+      <p class="muted">
+        Pelapor: <strong>{{ ticket.reporter_name || ticket.reporter_id || 'tidak tercatat' }}</strong>
       </p>
 
       <ol class="steps">

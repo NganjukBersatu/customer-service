@@ -1,5 +1,7 @@
 -- name: List :many
-SELECT id::text AS id, ticket_id::text AS ticket_id, ticket_number, product_name, priority, kind,
+SELECT id::text AS id, ticket_id::text AS ticket_id, ticket_number,
+       COALESCE((SELECT t.title FROM tickets t WHERE t.id = notifications.ticket_id), '')::text AS title,
+       product_name, priority, kind,
        (read_at IS NOT NULL)::bool AS is_read, created_at
 FROM notifications
 WHERE sqlc.arg(after)::text = '' OR id < NULLIF(sqlc.arg(after)::text, '')::uuid
@@ -14,6 +16,9 @@ UPDATE notifications SET read_at = now() WHERE id = sqlc.arg(id)::text::uuid AND
 
 -- name: MarkAllRead :exec
 UPDATE notifications SET read_at = now() WHERE read_at IS NULL;
+
+-- name: MarkTicketRead :exec
+UPDATE notifications SET read_at = now() WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND read_at IS NULL;
 
 -- name: SaveSubscription :execrows
 INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
@@ -34,4 +39,6 @@ DELETE FROM push_subscriptions WHERE endpoint = sqlc.arg(endpoint)::text;
 -- name: ClaimUnpushed :many
 UPDATE notifications SET pushed_at = now()
 WHERE pushed_at IS NULL
-RETURNING ticket_id::text AS ticket_id, ticket_number, product_name, priority, kind;
+RETURNING ticket_id::text AS ticket_id, ticket_number,
+  COALESCE((SELECT t.title FROM tickets t WHERE t.id = notifications.ticket_id), '')::text AS title,
+  product_name, priority, kind;

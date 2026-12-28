@@ -73,7 +73,9 @@ func (q *Queries) GetAttachment(ctx context.Context, arg GetAttachmentParams) (G
 const getTicket = `-- name: GetTicket :one
 SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
        t.priority, t.status, t.created_at, t.category, t.description,
-       t.updated_at::text AS version
+       t.updated_at::text AS version,
+       COALESCE(t.reporter_name, '')::text AS reporter_name,
+       COALESCE(t.reporter_id, '')::text AS reporter_id
 FROM tickets t
 JOIN products p ON p.id = t.product_id
 WHERE t.id = $1::text::uuid AND t.deleted_at IS NULL
@@ -90,6 +92,8 @@ type GetTicketRow struct {
 	Category     string
 	Description  string
 	Version      string
+	ReporterName string
+	ReporterID   string
 }
 
 func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error) {
@@ -106,6 +110,8 @@ func (q *Queries) GetTicket(ctx context.Context, id string) (GetTicketRow, error
 		&i.Category,
 		&i.Description,
 		&i.Version,
+		&i.ReporterName,
+		&i.ReporterID,
 	)
 	return i, err
 }
@@ -215,69 +221,99 @@ func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepli
 }
 
 const listTickets = `-- name: ListTickets :many
-SELECT t.id::text AS id, t.ticket_number, t.title, p.name AS product_name,
-       t.priority, t.status, t.created_at,
-       (CASE
-          WHEN t.status IN ('closed', 'rejected') THEN ''
-          WHEN last.author = 'client' THEN 'client'
-          WHEN last.author IS NULL AND t.status = 'waiting' THEN 'new'
-          ELSE ''
-        END)::text AS flag
-FROM tickets t
-JOIN products p ON p.id = t.product_id
-LEFT JOIN LATERAL (
-  SELECT r.author FROM replies r
-  WHERE r.ticket_id = t.id AND r.deleted_at IS NULL
-  ORDER BY r.created_at DESC, r.id DESC
-  LIMIT 1
-) last ON true
-WHERE t.deleted_at IS NULL
-  AND (t.status IN ('closed', 'rejected')) = $1::bool
-  AND (NOT $2::bool
-       OR last.author = 'client'
-       OR (last.author IS NULL AND t.status = 'waiting'))
-  AND ($3::text = '' OR t.status = $3::text)
-  AND ($4::text = '' OR p.name = $4::text)
-  AND ($5::text = ''
-       OR strpos(lower(t.ticket_number || ' ' || t.title), lower($5::text)) > 0)
-  AND ($6::text = '' OR EXISTS (
-       SELECT 1 FROM tickets c
-       WHERE c.id = NULLIF($6::text, '')::uuid
-         AND (t.priority_rank, t.created_at, t.id) > (c.priority_rank, c.created_at, c.id)))
-ORDER BY t.priority_rank, t.created_at, t.id
-LIMIT $7::int
+WITH base AS (
+  SELECT t.id, t.ticket_number, t.title, p.name AS product_name, t.priority,
+         t.priority_rank, t.status, t.created_at, t.closed_at,
+         COALESCE(last.author, '') AS last_author,
+         COALESCE(CASE WHEN t.status IN ('closed', 'rejected') THEN t.closed_at END,
+                  last.created_at, t.created_at) AS activity_at
+  FROM tickets t
+  JOIN products p ON p.id = t.product_id
+  LEFT JOIN LATERAL (
+    SELECT r.author, r.created_at FROM replies r
+    WHERE r.ticket_id = t.id AND r.deleted_at IS NULL
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT 1
+  ) last ON true
+  WHERE t.deleted_at IS NULL
+),
+ranked AS (
+  SELECT base.id, base.ticket_number, base.title, base.product_name, base.priority, base.priority_rank, base.status, base.created_at, base.closed_at, base.last_author, base.activity_at,
+         (status NOT IN ('closed', 'rejected')
+          AND (last_author = 'client' OR (last_author = '' AND status = 'waiting'))) AS needs_reply
+  FROM base
+),
+keyed AS (
+  SELECT ranked.id, ranked.ticket_number, ranked.title, ranked.product_name, ranked.priority, ranked.priority_rank, ranked.status, ranked.created_at, ranked.closed_at, ranked.last_author, ranked.activity_at, ranked.needs_reply,
+         (CASE WHEN status IN ('closed', 'rejected') THEN 0
+               WHEN needs_reply THEN 1
+               WHEN status = 'resolved' THEN 3
+               ELSE 2 END)::int AS sort_group,
+         (CASE WHEN status IN ('closed', 'rejected') THEN 0 ELSE priority_rank END)::int AS sort_priority,
+         (CASE WHEN status IN ('closed', 'rejected')
+               THEN -EXTRACT(EPOCH FROM COALESCE(closed_at, activity_at))
+               ELSE EXTRACT(EPOCH FROM activity_at) END)::float8 AS sort_time
+  FROM ranked
+),
+matched AS (
+  SELECT keyed.id, keyed.ticket_number, keyed.title, keyed.product_name, keyed.priority, keyed.priority_rank, keyed.status, keyed.created_at, keyed.closed_at, keyed.last_author, keyed.activity_at, keyed.needs_reply, keyed.sort_group, keyed.sort_priority, keyed.sort_time, count(*) OVER () AS total
+  FROM keyed
+  WHERE (status IN ('closed', 'rejected')) = $3::bool
+    AND (NOT $4::bool OR needs_reply)
+    AND ($5::text = '' OR status = $5::text)
+    AND ($6::text = '' OR product_name = $6::text)
+    AND ($7::text = ''
+         OR strpos(lower(ticket_number || ' ' || title), lower($7::text)) > 0)
+)
+SELECT m.id::text AS id, m.ticket_number, m.title, m.product_name,
+       m.priority, m.status, m.created_at,
+       (CASE WHEN NOT m.needs_reply THEN ''
+             WHEN m.last_author = 'client' THEN 'client'
+             ELSE 'new' END)::text AS flag,
+       m.activity_at::timestamptz AS last_activity_at,
+       m.total
+FROM matched m
+WHERE $1::text = '' OR EXISTS (
+  SELECT 1 FROM keyed c
+  WHERE c.id = NULLIF($1::text, '')::uuid
+    AND (m.sort_group, m.sort_priority, m.sort_time, m.id)
+      > (c.sort_group, c.sort_priority, c.sort_time, c.id))
+ORDER BY m.sort_group, m.sort_priority, m.sort_time, m.id
+LIMIT $2::int
 `
 
 type ListTicketsParams struct {
+	After     string
+	PageLimit int32
 	History   bool
 	Attention bool
 	Status    string
 	Product   string
 	Search    string
-	After     string
-	PageLimit int32
 }
 
 type ListTicketsRow struct {
-	ID           string
-	TicketNumber string
-	Title        string
-	ProductName  string
-	Priority     string
-	Status       string
-	CreatedAt    time.Time
-	Flag         string
+	ID             string
+	TicketNumber   string
+	Title          string
+	ProductName    string
+	Priority       string
+	Status         string
+	CreatedAt      time.Time
+	Flag           string
+	LastActivityAt time.Time
+	Total          int64
 }
 
 func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error) {
 	rows, err := q.db.Query(ctx, listTickets,
+		arg.After,
+		arg.PageLimit,
 		arg.History,
 		arg.Attention,
 		arg.Status,
 		arg.Product,
 		arg.Search,
-		arg.After,
-		arg.PageLimit,
 	)
 	if err != nil {
 		return nil, err
@@ -295,6 +331,8 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 			&i.Status,
 			&i.CreatedAt,
 			&i.Flag,
+			&i.LastActivityAt,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}
@@ -304,6 +342,16 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 		return nil, err
 	}
 	return items, nil
+}
+
+const markOpened = `-- name: MarkOpened :exec
+UPDATE tickets SET first_opened_at = now()
+WHERE id = $1::text::uuid AND first_opened_at IS NULL AND deleted_at IS NULL
+`
+
+func (q *Queries) MarkOpened(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markOpened, id)
+	return err
 }
 
 const secondsToNextClose = `-- name: SecondsToNextClose :one
@@ -324,25 +372,28 @@ func (q *Queries) SecondsToNextClose(ctx context.Context) (float64, error) {
 const updateTicket = `-- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = $1::text,
-  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($2::text, 1000) END,
+  priority = $2::text,
+  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($3::text, 1000) END,
   started_at = CASE WHEN $1::text = 'in_progress' THEN COALESCE(started_at, now()) ELSE started_at END,
   resolved_at = CASE WHEN $1::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
   closed_at = CASE WHEN $1::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = $3::text::uuid AND status <> 'closed' AND deleted_at IS NULL
-  AND updated_at::text = $4::text
+WHERE id = $4::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND updated_at::text = $5::text
 `
 
 type UpdateTicketParams struct {
-	Status  string
-	Reply   string
-	ID      string
-	Version string
+	Status   string
+	Priority string
+	Reply    string
+	ID       string
+	Version  string
 }
 
 func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateTicket,
 		arg.Status,
+		arg.Priority,
 		arg.Reply,
 		arg.ID,
 		arg.Version,

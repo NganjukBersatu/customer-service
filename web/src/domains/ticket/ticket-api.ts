@@ -11,6 +11,7 @@ export interface Ticket {
   status: TicketStatus
   created_at: string
   flag: '' | 'new' | 'client'
+  last_activity_at: string
 }
 
 export interface TicketAttachment {
@@ -23,6 +24,8 @@ export interface TicketAttachment {
 export interface TicketDetail extends Ticket {
   category: string
   version: string
+  reporter_name: string
+  reporter_id: string
   description: string
   replies: { id: string; author: 'cs' | 'client'; body: string; created_at: string; is_follow_up: boolean }[]
   attachments: TicketAttachment[]
@@ -42,7 +45,7 @@ async function request(url: string, init?: RequestInit) {
 
 export async function fetchTickets(
   params: Record<string, string>,
-): Promise<{ items: Ticket[]; next_cursor: string }> {
+): Promise<{ items: Ticket[]; next_cursor: string; total: number }> {
   const filled = Object.entries(params).filter(([, value]) => value)
   return (await request(`/v1/tickets?${new URLSearchParams(filled)}`)).json()
 }
@@ -64,6 +67,7 @@ export async function saveFollowUp(
     status: TicketStatus
     reply: string
     version: string
+    priority: TicketDetail['priority']
     announce?: { level: string; title: string; body: string }
   },
 ) {

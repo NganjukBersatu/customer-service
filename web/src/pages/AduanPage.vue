@@ -1,17 +1,45 @@
 <script setup lang="ts">
-import AppIcon from '../components/AppIcon.vue'
-import TicketFilter from '../domains/ticket/TicketFilter.vue'
+import { computed, ref, watch } from 'vue'
+import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import TicketTable from '../domains/ticket/TicketTable.vue'
+import { fetchTickets } from '../domains/ticket/ticket-api'
 import { TICKET_TEXT as text } from '../domains/ticket/ticket-text'
 import { useTicketList } from '../domains/ticket/use-ticket-list'
 
-const { attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous } =
+const { total, attention, rows, products, state, query, status, product, page, hasNext, load, next, previous } =
   useTicketList()
+
+const statusOptions = [
+  { value: '', label: 'Semua status' },
+  { value: 'waiting', label: 'Menunggu' },
+  { value: 'in_progress', label: 'Diproses' },
+  { value: 'resolved', label: 'Selesai' },
+]
+const productOptions = computed(() => [
+  { value: '', label: 'Semua produk' },
+  ...products.value.map((name) => ({ value: name, label: name })),
+])
+
+// angka di tab: semua aduan yang perlu ditanggapi, tidak terpengaruh saringan
+const attentionCount = ref<number>()
+watch(rows, async () => {
+  try {
+    const data = await fetchTickets({
+      history: '', search: '', status: '', attention: 'true', product: '', after: '',
+    })
+    attentionCount.value = data.total
+  } catch {
+    // gagal menghitung: angka lama dibiarkan
+  }
+})
 </script>
 
 <template>
   <h1>{{ text.title }}</h1>
-  <p class="muted">{{ text.subtitle }}</p>
+  <p class="muted">
+    Berisi aduan yang belum ditutup atau ditolak. Yang perlu ditanggapi ada di atas, urut prioritas
+    lalu yang paling lama menunggu.
+  </p>
 
   <div class="card">
     <p v-if="state === 'loading'" role="status">{{ text.loading }}</p>
@@ -21,39 +49,40 @@ const { attention, rows, products, state, query, status, product, page, hasNext,
       <button class="btn" type="button" @click="load">{{ text.retry }}</button>
     </div>
 
-    <p v-else-if="!rows.length && !filtering && page === 0" role="status">
-      <b>{{ text.emptyTitle }}</b><br />{{ text.emptyHint }}
-    </p>
-
     <template v-else>
-      <TicketFilter
-        v-model:query="query"
-        v-model:status="status"
-        v-model:product="product"
-        :products="products"
-        :statuses="['waiting', 'in_progress', 'resolved']"
-      />
+      <div class="tabs">
+        <button class="tab" :class="{ on: attention }" type="button" :aria-pressed="attention" @click="attention = true">
+          {{ text.attention }}<template v-if="attentionCount !== undefined"> ({{ attentionCount }})</template>
+        </button>
+        <button class="tab" :class="{ on: !attention }" type="button" :aria-pressed="!attention" @click="attention = false">
+          {{ text.all }}
+        </button>
+      </div>
+
+      <div class="filters">
+        <input
+          v-model="query"
+          class="search"
+          type="search"
+          placeholder="Cari nomor atau judul aduan"
+          aria-label="Cari nomor atau judul aduan"
+        />
+        <FilterSelect v-model="status" class="select" label="Status" :options="statusOptions" />
+        <FilterSelect v-model="product" class="select" label="Produk" :options="productOptions" />
+      </div>
+
       <p v-if="!rows.length" role="status">
         {{ attention && !query && !status && !product ? text.noAttention : text.noMatch }}
       </p>
       <TicketTable v-else :tickets="rows" />
+
       <div class="pager">
-        <span class="muted">{{ text.showing(rows.length) }}</span>
+        <span class="muted">
+          {{ rows.length ? `${page * 10 + 1}–${page * 10 + rows.length} dari ${total} aduan` : '0 aduan' }}
+        </span>
         <div class="buttons">
-          <button class="btn" type="button" :disabled="page === 0" @click="previous">
-            <AppIcon name="chevron-left" />{{ text.previous }}
-          </button>
-          <button class="btn" type="button" :disabled="!hasNext" @click="next">
-            {{ text.next }}<AppIcon name="chevron-right" />
-          </button>
-                <div class="tabs">
-        <button class="btn" :class="{ primary: attention }" type="button" :aria-pressed="attention" @click="attention = true">
-          {{ text.attention }}
-        </button>
-        <button class="btn" :class="{ primary: !attention }" type="button" :aria-pressed="!attention" @click="attention = false">
-          {{ text.all }}
-        </button>
-      </div>
+          <button class="btn" type="button" :disabled="page === 0" @click="previous">{{ text.previous }}</button>
+          <button class="btn" type="button" :disabled="!hasNext" @click="next">{{ text.next }}</button>
         </div>
       </div>
     </template>
@@ -61,15 +90,63 @@ const { attention, rows, products, state, query, status, product, page, hasNext,
 </template>
 
 <style scoped>
+.card {
+  margin-top: 20px;
+}
 
 .tabs {
   display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
 
-.card {
-  margin-top: 20px;
+.tab {
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab.on {
+  border-bottom-color: var(--action);
+  color: var(--action);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 280px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.select {
+  flex: 0 1 220px;
+  min-width: 160px;
+}
+
+/* label disembunyikan dari tampilan, tetap terbaca pembaca layar */
+.select :deep(.label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .failed,

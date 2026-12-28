@@ -20,6 +20,7 @@ var (
 	errReplyRequired = errors.New("reply required")
 	errTitleRequired = errors.New("announcement title required")
 	errStale         = errors.New("ticket changed")
+	errClosed        = errors.New("ticket closed")
 )
 
 type Service struct{ pool *pgxpool.Pool }
@@ -65,6 +66,10 @@ func (s *Service) get(ctx context.Context, id string) (ticketdb.GetTicketRow, []
 	if err != nil {
 		return row, nil, fmt.Errorf("get ticket: %w", err)
 	}
+	// Waktu pertama dibuka CS dicatat sekali, untuk mengukur waktu tanggap.
+	if err := q.MarkOpened(ctx, id); err != nil {
+		return row, nil, fmt.Errorf("mark opened: %w", err)
+	}
 	replies, err := q.ListReplies(ctx, id)
 	if err != nil {
 		return row, nil, fmt.Errorf("list replies: %w", err)
@@ -93,6 +98,10 @@ WHERE announcements.published_at IS NULL`
 
 func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, announce *Announce) error {
 	p.Reply = strings.TrimSpace(p.Reply)
+	// Aduan yang sudah dibalas tidak lagi "Menunggu".
+	if p.Reply != "" && p.Status == "waiting" {
+		p.Status = "in_progress"
+	}
 	if (p.Status == "resolved" || p.Status == "rejected") && p.Reply == "" {
 		return errReplyRequired
 	}
@@ -111,8 +120,12 @@ func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, a
 		return fmt.Errorf("update ticket: %w", err)
 	}
 	if n == 0 {
-		if _, err := q.GetTicket(ctx, p.ID); errors.Is(err, pgx.ErrNoRows) {
+		row, err := q.GetTicket(ctx, p.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return errNotFound
+		}
+		if err == nil && row.Status == "closed" {
+			return errClosed
 		}
 		return errStale
 	}
