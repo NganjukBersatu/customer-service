@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import GambarBingung from './GambarBingung.vue'
 import { ApiError } from '../lib/api'
 import {
   fetchHelpProduct,
@@ -9,7 +10,7 @@ import {
   type HelpProduct,
 } from '../domains/bantuan/bantuan-api'
 import { startHelpSession, tokenFromHash } from '../domains/bantuan/bantuan-session'
-import { helpExpired, helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
+import { helpExpired, helpNotFound, helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import '../assets/bantuan.css'
 
@@ -28,10 +29,13 @@ const backUrl =
     ? document.referrer
     : ''
 
+const hasPrevious = window.history.length > 1
+
 async function load() {
   state.value = 'loading'
   helpUnread.value = 0
   helpExpired.value = false
+  helpNotFound.value = false
   try {
     product.value = await fetchHelpProduct(code.value)
     const token = tokenFromHash(route.hash)
@@ -49,6 +53,7 @@ async function load() {
     state.value = 'ready'
   } catch (e) {
     state.value = e instanceof ApiError && e.status === 404 ? 'notfound' : 'failed'
+    helpNotFound.value = state.value === 'notfound'
   }
 }
 
@@ -118,11 +123,16 @@ watch(code, load, { immediate: true })
         <span class="spin"><AppIcon name="loader" /></span>
         <span>{{ T.loadingProduct }}</span>
       </div>
-      <div v-else-if="state === 'notfound'" class="card">
+      <div v-else-if="state === 'notfound'" class="bn-notfound">
+        <GambarBingung />
+        <h1>Waduh!</h1>
         <p>
           <b>{{ T.notFoundTitle }}</b>
         </p>
         <p class="muted">{{ T.notFoundHint }}</p>
+                <button v-if="hasPrevious" type="button" class="btn primary" @click="router.back()">
+          Kembali
+        </button>
       </div>
       <div v-else class="banner rejected" role="alert">
         <AppIcon name="circle-alert" />
@@ -134,6 +144,24 @@ watch(code, load, { immediate: true })
 </template>
 
 <style scoped>
+
+.bn-notfound {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 0;
+  text-align: center;
+}
+
+.bn-notfound p {
+  margin: 0;
+}
+
+.bn-notfound .btn {
+  margin-top: 16px;
+}
+
 .bn-head {
   position: sticky;
   top: 0;

@@ -14,3 +14,7 @@ export async function refreshHelpUnread(code: string) {
     if (e instanceof ApiError && e.status === 401) helpExpired.value = true
   }
 }
+
+
+// Kode produk di alamat tidak dikenali; dipakai untuk judul tab.
+export const helpNotFound = ref(false)
