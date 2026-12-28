@@ -10,6 +10,7 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
+      meta: { title: 'Masuk' },
       component: () => import('../pages/LoginPage.vue'),
     },
     {
@@ -19,41 +20,49 @@ const router = createRouter({
         {
           path: 'dashboard',
           name: 'cs-dashboard',
+          meta: { title: 'Dashboard' },
           component: () => import('../views/DashboardView.vue'),
         },
         {
           path: 'products',
           name: 'cs-products',
+          meta: { title: 'Produk' },
           component: () => import('../views/ProductsView.vue'),
         },
         {
           path: 'aduan',
           name: 'cs-aduan',
+          meta: { title: 'Daftar aduan' },
           component: () => import('../pages/AduanPage.vue'),
         },
         {
           path: 'aduan/:id',
           name: 'cs-aduan-detail',
+          meta: { title: 'Detail aduan' },
           component: () => import('../pages/AduanDetailPage.vue'),
         },
         {
           path: 'riwayat',
           name: 'cs-riwayat',
+          meta: { title: 'Riwayat aduan' },
           component: () => import('../pages/RiwayatPage.vue'),
         },
         {
           path: 'notifikasi',
           name: 'cs-notifikasi',
+          meta: { title: 'Notifikasi' },
           component: () => import('../pages/NotifikasiPage.vue'),
         },
         {
           path: 'profil',
           name: 'cs-profil',
+          meta: { title: 'Profil' },
           component: () => import('../pages/ProfilPage.vue'),
         },
         {
           path: 'pengumuman',
           name: 'cs-pengumuman',
+          meta: { title: 'Pengumuman' },
           component: () => import('../pages/PengumumanPage.vue'),
         },
       ],
@@ -66,36 +75,42 @@ const router = createRouter({
         {
           path: 'buat',
           name: 'bantuan-buat',
+          meta: { title: 'Buat aduan' },
           component: () => import('../pages/BantuanBuatPage.vue'),
         },
         {
           path: 'daftar',
           name: 'bantuan-daftar',
+          meta: { title: 'Daftar aduan' },
           component: () => import('../pages/BantuanDaftarPage.vue'),
         },
         {
           path: 'riwayat',
           name: 'bantuan-riwayat',
+          meta: { title: 'Riwayat aduan' },
           component: () => import('../pages/BantuanDaftarPage.vue'),
           props: { history: true },
         },
         {
           path: 'notifikasi',
           name: 'bantuan-notifikasi',
+          meta: { title: 'Notifikasi' },
           component: () => import('../pages/BantuanNotifikasiPage.vue'),
         },
         {
           path: 'daftar/:id',
           name: 'bantuan-detail',
+          meta: { title: 'Detail aduan' },
           component: () => import('../pages/BantuanDetailPage.vue'),
         },
       ],
     },
 
     {
-     path: '/status/:product',
-     name: 'status-publik',
-     component: () => import('../pages/StatusPublikPage.vue'),
+      path: '/status/:product',
+      name: 'status-publik',
+      meta: { title: 'Status layanan' },
+      component: () => import('../pages/StatusPublikPage.vue'),
     },
   ],
 })
