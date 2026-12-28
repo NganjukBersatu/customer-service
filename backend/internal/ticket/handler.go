@@ -91,6 +91,7 @@ type followUpInput struct {
 	ID   string `path:"id" format:"uuid"`
 	Body struct {
 		Status   string    `json:"status" enum:"waiting,in_progress,resolved,rejected"`
+		Priority string    `json:"priority" enum:"urgent,medium,low"`
 		Version  string    `json:"version" minLength:"1"`
 		Reply    string    `json:"reply" maxLength:"5000"`
 		Announce *Announce `json:"announce,omitempty"`
@@ -197,7 +198,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
 		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
-			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply, Version: in.Body.Version,
+			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply, Version: in.Body.Version, Priority: in.Body.Priority,
 		}, in.Body.Announce)
 		if err != nil {
 			return nil, fail(err)

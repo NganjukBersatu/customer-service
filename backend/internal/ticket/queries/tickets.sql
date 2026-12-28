@@ -94,6 +94,7 @@ WHERE id = sqlc.arg(id)::text::uuid
 -- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = sqlc.arg(status)::text,
+  priority = sqlc.arg(priority)::text,
   rejected_reason = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN left(sqlc.arg(reply)::text, 1000) END,
   started_at = CASE WHEN sqlc.arg(status)::text = 'in_progress' THEN COALESCE(started_at, now()) ELSE started_at END,
   resolved_at = CASE WHEN sqlc.arg(status)::text = 'resolved' THEN COALESCE(resolved_at, now()) END,

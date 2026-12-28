@@ -67,6 +67,7 @@ export async function saveFollowUp(
     status: TicketStatus
     reply: string
     version: string
+    priority: TicketDetail['priority']
     announce?: { level: string; title: string; body: string }
   },
 ) {

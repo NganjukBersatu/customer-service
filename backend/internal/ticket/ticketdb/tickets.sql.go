@@ -362,25 +362,28 @@ func (q *Queries) SecondsToNextClose(ctx context.Context) (float64, error) {
 const updateTicket = `-- name: UpdateTicket :execrows
 UPDATE tickets SET
   status = $1::text,
-  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($2::text, 1000) END,
+  priority = $2::text,
+  rejected_reason = CASE WHEN $1::text = 'rejected' THEN left($3::text, 1000) END,
   started_at = CASE WHEN $1::text = 'in_progress' THEN COALESCE(started_at, now()) ELSE started_at END,
   resolved_at = CASE WHEN $1::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
   closed_at = CASE WHEN $1::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = $3::text::uuid AND status <> 'closed' AND deleted_at IS NULL
-  AND updated_at::text = $4::text
+WHERE id = $4::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND updated_at::text = $5::text
 `
 
 type UpdateTicketParams struct {
-	Status  string
-	Reply   string
-	ID      string
-	Version string
+	Status   string
+	Priority string
+	Reply    string
+	ID       string
+	Version  string
 }
 
 func (q *Queries) UpdateTicket(ctx context.Context, arg UpdateTicketParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateTicket,
 		arg.Status,
+		arg.Priority,
 		arg.Reply,
 		arg.ID,
 		arg.Version,

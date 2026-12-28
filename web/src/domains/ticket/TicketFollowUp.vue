@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { STATUS_META, STATUS_ORDER } from '../../lib/status'
 import FilterSelect from './FilterSelect.vue'
-import { saveFollowUp, type TicketDetail } from './ticket-api'
+import { PRIORITY_META, saveFollowUp, type TicketDetail } from './ticket-api'
 
 const props = defineProps<{ ticket: TicketDetail }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -16,8 +16,14 @@ const error = ref('')
 const saving = ref(false)
 const stale = ref(false)
 const savedStatus = ref<string>(props.ticket.status)
+const priority = ref<string>(props.ticket.priority)
+const savedPriority = ref<string>(props.ticket.priority)
 const dirty = computed(
-  () => status.value !== savedStatus.value || reply.value.trim() !== '' || announce.value,
+  () =>
+    status.value !== savedStatus.value ||
+    priority.value !== savedPriority.value ||
+    reply.value.trim() !== '' ||
+    announce.value,
 )
 
 watch(
@@ -25,8 +31,21 @@ watch(
   () => {
     savedStatus.value = props.ticket.status
     status.value = props.ticket.status
+    savedPriority.value = props.ticket.priority
+    priority.value = props.ticket.priority
   },
 )
+watch([status, priority, reply, announce], () => {
+  if (!dirty.value) return
+  message.value = ''
+  error.value = ''
+})
+
+const priorityOptions = Object.entries(PRIORITY_META).map(([value, meta]) => ({
+  value,
+  label: meta.label,
+}))
+
 watch([status, reply, announce], () => {
   if (!dirty.value) return
   message.value = ''
@@ -58,12 +77,14 @@ async function save() {
     await saveFollowUp(props.ticket.id, {
       status: status.value as TicketDetail['status'],
       version: props.ticket.version,
+      priority: priority.value as TicketDetail['priority'],
       reply: reply.value,
       announce: publish ? announcement.value : undefined,
     })
     reply.value = ''
     announce.value = false
     savedStatus.value = status.value
+    savedPriority.value = priority.value
     message.value = 'Perubahan disimpan.'
     emit('saved')
   } catch (e) {
@@ -82,6 +103,13 @@ async function save() {
 <template>
   <h2>Tindak lanjut</h2>
   <FilterSelect v-model="status" class="field-gap" label="Status" :options="statusOptions" />
+    <FilterSelect
+    v-if="status === 'waiting' || status === 'in_progress'"
+    v-model="priority"
+    class="field-gap"
+    label="Prioritas"
+    :options="priorityOptions"
+  />
   <label class="field-gap">
     Tanggapan untuk pelapor
     <textarea v-model="reply" maxlength="5000" rows="5"></textarea>
