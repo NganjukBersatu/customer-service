@@ -66,6 +66,10 @@ func (s *Service) get(ctx context.Context, id string) (ticketdb.GetTicketRow, []
 	if err != nil {
 		return row, nil, fmt.Errorf("get ticket: %w", err)
 	}
+	// Waktu pertama dibuka CS dicatat sekali, untuk mengukur waktu tanggap.
+	if err := q.MarkOpened(ctx, id); err != nil {
+		return row, nil, fmt.Errorf("mark opened: %w", err)
+	}
 	replies, err := q.ListReplies(ctx, id)
 	if err != nil {
 		return row, nil, fmt.Errorf("list replies: %w", err)

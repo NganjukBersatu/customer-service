@@ -1,3 +1,7 @@
+-- name: MarkOpened :exec
+UPDATE tickets SET first_opened_at = now()
+WHERE id = sqlc.arg(id)::text::uuid AND first_opened_at IS NULL AND deleted_at IS NULL;
+
 -- name: ListTickets :many
 WITH base AS (
   SELECT t.id, t.ticket_number, t.title, p.name AS product_name, t.priority,

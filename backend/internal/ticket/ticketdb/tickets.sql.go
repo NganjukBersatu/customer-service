@@ -344,6 +344,16 @@ func (q *Queries) ListTickets(ctx context.Context, arg ListTicketsParams) ([]Lis
 	return items, nil
 }
 
+const markOpened = `-- name: MarkOpened :exec
+UPDATE tickets SET first_opened_at = now()
+WHERE id = $1::text::uuid AND first_opened_at IS NULL AND deleted_at IS NULL
+`
+
+func (q *Queries) MarkOpened(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, markOpened, id)
+	return err
+}
+
 const secondsToNextClose = `-- name: SecondsToNextClose :one
 SELECT GREATEST(EXTRACT(EPOCH FROM (resolved_at + interval '72 hours' - now())), 1)::float8 AS seconds
 FROM tickets
