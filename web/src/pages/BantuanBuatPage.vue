@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, reactive, ref } from 'vue'
+import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import FilePreview from '../components/FilePreview.vue'
 import ImageEditor from '../components/ImageEditor.vue'
@@ -8,6 +8,7 @@ import AddPhotos from '../domains/bantuan/AddPhotos.vue'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   CATEGORIES,
+  CATEGORY_LABELS,
   DESC_MAX,
   MAX_FILES,
   PRIORITIES,
@@ -33,7 +34,7 @@ const product = inject(helpProductKey)!
 
 const categoryOptions = [
   { value: '', label: T.categoryPlaceholder },
-  ...CATEGORIES.map((c) => ({ value: c, label: c })),
+  ...CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c]! })),
 ]
 
 const form = reactive({
@@ -62,6 +63,51 @@ const sendError = ref('')
 const busy = ref(false)
 const idemKey = ref(newKey())
 const done = ref<{ id: string; number: string; failed: File[]; left: number } | null>(null)
+
+// Isian disimpan sementara di tab ini supaya tidak hilang saat halaman dimuat ulang.
+// Foto tidak ikut disimpan. Kunci kirim ikut disimpan supaya aduan tidak terkirim dobel.
+const DRAFT_KEY = `bantuan-draft-${product.value.code}`
+
+function restoreDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null')
+    if (!d) return
+    form.category = String(d.category ?? '')
+    form.title = String(d.title ?? '')
+    form.description = String(d.description ?? '')
+    form.priority = PRIORITIES.some((p) => p.value === d.priority) ? d.priority : ''
+    if (d.key) idemKey.value = String(d.key)
+  } catch {
+    // Penyimpanan diblokir atau rusak: form mulai dari kosong.
+  }
+}
+
+function saveDraft() {
+  try {
+    if (form.category || form.title || form.description || form.priority) {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, key: idemKey.value }))
+    } else {
+      sessionStorage.removeItem(DRAFT_KEY)
+    }
+  } catch {
+    // Penyimpanan diblokir: form tetap bisa dipakai tanpa simpanan.
+  }
+}
+
+restoreDraft()
+watch([form, idemKey], saveDraft)
+
+const copyNote = ref('')
+
+async function copyNumber() {
+  if (!done.value) return
+  try {
+    await navigator.clipboard.writeText(done.value.number)
+    copyNote.value = T.copied
+  } catch {
+    copyNote.value = T.copyFailed
+  }
+}
 
 const errorList = computed(() => (Object.keys(errors) as FieldKey[]).filter((k) => errors[k]))
 
@@ -196,6 +242,7 @@ async function submit() {
       failed,
       left: MAX_FILES - (files.value.length - failed.length),
     }
+    copyNote.value = ''
     resetForm()
     await nextTick()
     doneHeading.value?.focus()
@@ -223,6 +270,8 @@ function startOver() {
       <h1 ref="doneHeading" tabindex="-1">{{ T.doneTitle }}</h1>
       <p>{{ T.doneNumber }}</p>
       <p class="bn-num">{{ done.number }}</p>
+      <button type="button" class="btn" @click="copyNumber">{{ T.copyNumber }}</button>
+      <p v-if="copyNote" class="muted" role="status">{{ copyNote }}</p>
       <p class="muted">{{ T.doneHint }}</p>
       <AddPhotos
         v-if="done.failed.length"
@@ -234,8 +283,11 @@ function startOver() {
       <div class="bn-btns">
         <RouterLink
           class="btn primary"
-          :to="{ name: 'bantuan-daftar', params: { code: product.code } }"
+          :to="{ name: 'bantuan-detail', params: { code: product.code, id: done.id } }"
         >
+          {{ T.seeThis }}
+        </RouterLink>
+        <RouterLink class="btn" :to="{ name: 'bantuan-daftar', params: { code: product.code } }">
           {{ T.seeList }}
         </RouterLink>
         <button type="button" class="btn" @click="startOver">{{ T.createAnother }}</button>
@@ -340,7 +392,7 @@ function startOver() {
             @dragleave="dragging = false"
             @drop.prevent="onDrop"
           >
-            <p>{{ T.dropHint }}</p>
+            <p><span class="drag-hint">{{ T.dragHint }} </span>{{ T.dropHint }}</p>
             <button type="button" class="btn" :disabled="files.length >= MAX_FILES" @click="fileInput?.click()">
               <AppIcon name="upload" />{{ T.addImage }}
             </button>
@@ -400,6 +452,11 @@ function startOver() {
 <style scoped>
 .file-actions { display: flex; gap: 8px; }
 .category.invalid :deep(button.field) { border: 2px solid #b3261e; }
+
+/* Layar sentuh tidak bisa menyeret gambar. */
+@media (pointer: coarse) {
+  .drag-hint { display: none; }
+}
 
 @media (max-width: 760px) {
   .file-row { flex-wrap: wrap; }

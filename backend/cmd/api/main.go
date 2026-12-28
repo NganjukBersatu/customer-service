@@ -99,7 +99,7 @@ func run(logger *slog.Logger) error {
 	srv := &http.Server{
 		Addr: cfg.AppAddr,
 		Handler: httpapi.RequestID(secureHeaders(cfg.DocsEnabled,
-			http.NewCrossOriginProtection().Handler(help.RateLimit(mux)))),
+			http.NewCrossOriginProtection().Handler(help.RateLimit(mux, cfg.TrustedProxies)))),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      90 * time.Second,

@@ -90,6 +90,7 @@ onMounted(() => load())
           <AppIcon :name="n.is_read ? 'mail-open' : 'mail'" />
           <span>
             <b>{{ labels[n.kind] }}</b>
+            <span class="bn-notif-title">{{ n.ticket_title }}</span>
             <small>{{ n.ticket_number }}, {{ formatDateTime(n.created_at) }}</small>
             <span v-if="!n.is_read" class="tag">● {{ T.notifUnread }}</span>
           </span>
@@ -101,6 +102,11 @@ onMounted(() => load())
 </template>
 
 <style scoped>
+
+.bn-notif-title {
+  overflow-wrap: anywhere;
+}
+
 .bn-notif-bar {
   display: flex;
   align-items: center;
