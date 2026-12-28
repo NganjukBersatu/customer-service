@@ -13,6 +13,7 @@ export function useTicketList(history = false) {
   const product = ref('')
   const cursors = ref([''])
   const nextCursor = ref('')
+  const total = ref(0)
   let latest = 0
 
   async function load() {
@@ -32,6 +33,7 @@ export function useTicketList(history = false) {
       if (current !== latest) return
       rows.value = list.items
       nextCursor.value = list.next_cursor
+      total.value = list.total
       products.value = names
       state.value = 'ok'
     } catch {
@@ -64,5 +66,5 @@ export function useTicketList(history = false) {
     if (now > before) load()
   })
 
-  return { attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous }
+  return { total, attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous }
 }

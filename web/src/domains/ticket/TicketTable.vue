@@ -32,6 +32,16 @@ function isUrgent(t: Ticket) {
     (t.status === 'waiting' || t.status === 'in_progress')
   )
 }
+
+function ago(t: Ticket) {
+  let time = new Date(t.last_activity_at).getTime()
+  if (!(time > Date.UTC(2000, 0))) time = new Date(t.created_at).getTime()
+  const minutes = Math.floor((Date.now() - time) / 60000)
+  if (minutes < 1) return 'Baru saja'
+  if (minutes < 60) return `${minutes} menit lalu`
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} jam lalu`
+  return `${Math.floor(minutes / 1440)} hari lalu`
+}
 </script>
 
 <template>
@@ -45,7 +55,7 @@ function isUrgent(t: Ticket) {
           <th>{{ text.product }}</th>
           <th>{{ text.priority }}</th>
           <th>{{ text.status }}</th>
-          <th>{{ text.date }}</th>
+          <th>{{ text.lastActivity }}</th>
         </tr>
       </thead>
       <tbody>
@@ -69,7 +79,7 @@ function isUrgent(t: Ticket) {
           <td :data-label="text.status" class="col-status">
             <AduanBadge :value="t.status" />
           </td>
-          <td :data-label="text.date" class="col-date detail">{{ formatDate(t.created_at) }}</td>
+          <td :data-label="text.lastActivity" class="col-date detail">{{ ago(t) }}</td>
           <td class="toggle">
             <button
               class="btn"

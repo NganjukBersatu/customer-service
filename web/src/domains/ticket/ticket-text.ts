@@ -11,6 +11,7 @@ export const TICKET_TEXT = {
   subject: 'Judul',
   priority: 'Prioritas',
   date: 'Tanggal',
+  lastActivity: 'Aktivitas terakhir',
   attention: 'Perlu ditanggapi',
   all: 'Semua aduan',
   flag: 'Tanda',

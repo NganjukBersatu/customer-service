@@ -14,14 +14,16 @@ import (
 )
 
 type Item struct {
-	ID           string    `json:"id"`
-	TicketNumber string    `json:"ticket_number"`
-	Title        string    `json:"title"`
-	ProductName  string    `json:"product_name"`
-	Priority     string    `json:"priority"`
-	Status       string    `json:"status"`
-	CreatedAt    time.Time `json:"created_at"`
-	Flag         string    `json:"flag"`
+	ID             string    `json:"id"`
+	TicketNumber   string    `json:"ticket_number"`
+	Title          string    `json:"title"`
+	ProductName    string    `json:"product_name"`
+	Priority       string    `json:"priority"`
+	Status         string    `json:"status"`
+	CreatedAt      time.Time `json:"created_at"`
+	Flag           string    `json:"flag"`
+	LastActivityAt time.Time `json:"last_activity_at"`
+	Total          int64     `json:"-"`
 }
 
 type Reply struct {
@@ -53,6 +55,7 @@ type listOutput struct {
 	Body struct {
 		Items      []Item `json:"items"`
 		NextCursor string `json:"next_cursor"`
+		Total      int64  `json:"total"`
 	}
 }
 
@@ -121,6 +124,9 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		}
 		out := &listOutput{}
 		out.Body.NextCursor = next
+		if len(rows) > 0 {
+			out.Body.Total = rows[0].Total
+		}
 		out.Body.Items = make([]Item, 0, len(rows))
 		for _, r := range rows {
 			out.Body.Items = append(out.Body.Items, Item(r))
@@ -148,7 +154,10 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 			return nil, fail(err)
 		}
 		out := &detailOutput{}
-		out.Body.Item = Item{row.ID, row.TicketNumber, row.Title, row.ProductName, row.Priority, row.Status, row.CreatedAt, ""}
+		out.Body.Item = Item{
+			ID: row.ID, TicketNumber: row.TicketNumber, Title: row.Title, ProductName: row.ProductName,
+			Priority: row.Priority, Status: row.Status, CreatedAt: row.CreatedAt, LastActivityAt: row.CreatedAt,
+		}
 		out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Version = row.Version
 		out.Body.Replies = make([]Reply, 0, len(replies))

@@ -5,7 +5,7 @@ import TicketTable from '../domains/ticket/TicketTable.vue'
 import { TICKET_TEXT as text } from '../domains/ticket/ticket-text'
 import { useTicketList } from '../domains/ticket/use-ticket-list'
 
-const { attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous } =
+const { total, attention, rows, products, state, query, status, product, page, hasNext, filtering, load, next, previous } =
   useTicketList()
 </script>
 
@@ -33,20 +33,7 @@ const { attention, rows, products, state, query, status, product, page, hasNext,
         :products="products"
         :statuses="['waiting', 'in_progress', 'resolved']"
       />
-      <p v-if="!rows.length" role="status">
-        {{ attention && !query && !status && !product ? text.noAttention : text.noMatch }}
-      </p>
-      <TicketTable v-else :tickets="rows" />
-      <div class="pager">
-        <span class="muted">{{ text.showing(rows.length) }}</span>
-        <div class="buttons">
-          <button class="btn" type="button" :disabled="page === 0" @click="previous">
-            <AppIcon name="chevron-left" />{{ text.previous }}
-          </button>
-          <button class="btn" type="button" :disabled="!hasNext" @click="next">
-            {{ text.next }}<AppIcon name="chevron-right" />
-          </button>
-                <div class="tabs">
+      <div class="tabs">
         <button class="btn" :class="{ primary: attention }" type="button" :aria-pressed="attention" @click="attention = true">
           {{ text.attention }}
         </button>
@@ -54,6 +41,21 @@ const { attention, rows, products, state, query, status, product, page, hasNext,
           {{ text.all }}
         </button>
       </div>
+      <p v-if="!rows.length" role="status">
+        {{ attention && !query && !status && !product ? text.noAttention : text.noMatch }}
+      </p>
+      <TicketTable v-else :tickets="rows" />
+      <div class="pager">
+        <span class="muted">
+          {{ rows.length ? `${page * 10 + 1}–${page * 10 + rows.length} dari ${total} aduan` : '0 aduan' }}
+        </span>
+        <div class="buttons">
+          <button class="btn" type="button" :disabled="page === 0" @click="previous">
+            <AppIcon name="chevron-left" />{{ text.previous }}
+          </button>
+          <button class="btn" type="button" :disabled="!hasNext" @click="next">
+            {{ text.next }}<AppIcon name="chevron-right" />
+          </button>
         </div>
       </div>
     </template>
@@ -61,15 +63,14 @@ const { attention, rows, products, state, query, status, product, page, hasNext,
 </template>
 
 <style scoped>
+.card {
+  margin-top: 20px;
+}
 
 .tabs {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
-}
-
-.card {
-  margin-top: 20px;
 }
 
 .failed,

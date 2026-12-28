@@ -11,6 +11,7 @@ export interface Ticket {
   status: TicketStatus
   created_at: string
   flag: '' | 'new' | 'client'
+  last_activity_at: string
 }
 
 export interface TicketAttachment {
@@ -42,7 +43,7 @@ async function request(url: string, init?: RequestInit) {
 
 export async function fetchTickets(
   params: Record<string, string>,
-): Promise<{ items: Ticket[]; next_cursor: string }> {
+): Promise<{ items: Ticket[]; next_cursor: string; total: number }> {
   const filled = Object.entries(params).filter(([, value]) => value)
   return (await request(`/v1/tickets?${new URLSearchParams(filled)}`)).json()
 }
