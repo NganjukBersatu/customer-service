@@ -30,7 +30,9 @@ export const BANTUAN_TEXT = {
   priorityHint:
     'Pilih sesuai kondisi sebenarnya. Prioritas membantu CS menentukan urutan pengerjaan.',
   attachment: 'Lampiran gambar (opsional)',
-  dropHint: 'Seret gambar ke sini. Maksimal 5 gambar JPG atau PNG.',  addImage: 'Tambah gambar',
+  dragHint: 'Seret gambar ke sini.',
+  dropHint: 'Maksimal 5 gambar JPG atau PNG.',
+  addImage: 'Tambah gambar',
   removeFile: (name: string) => `Hapus ${name}`,
   fileType: (name: string) => `${name} ditolak. Hanya gambar JPG atau PNG yang diterima.`,
   fileLimit: 'Lampiran maksimal 5 gambar. Gambar selebihnya tidak ditambahkan.',
@@ -46,9 +48,13 @@ export const BANTUAN_TEXT = {
   doneTitle: 'Aduan terkirim',
   doneNumber: 'Nomor aduan Anda',
   doneHint:
-    'Simpan nomor ini. Setelah CS menandai masalah sudah diperbaiki, selesaikan aduan di Daftar aduan. Jika tidak ada konfirmasi dalam 3 hari, aduan ditutup otomatis.',
+    'Simpan nomor ini. Balasan CS muncul di Notifikasi. Setelah CS menandai masalah sudah diperbaiki, selesaikan aduan di Daftar aduan. Jika tidak ada konfirmasi dalam 3 hari, aduan ditutup otomatis.',
   uploadFailed: 'Aduan sudah terkirim, tetapi gambar berikut gagal diunggah:',
   seeList: 'Lihat Daftar aduan',
+  seeThis: 'Lihat aduan ini',
+  copyNumber: 'Salin nomor',
+  copied: 'Nomor disalin.',
+  copyFailed: 'Gagal menyalin. Salin nomornya secara manual.',
   createAnother: 'Buat aduan lain',
 
   listTitle: 'Daftar aduan',

@@ -46,6 +46,15 @@ export const MAX_BYTES = 10 * 1024 * 1024
 
 export const CATEGORIES = ['Bug', 'Tampilan', 'Fitur', 'Akses', 'Lainnya'] as const
 
+// Nama yang tampil di halaman Bantuan. Nilai yang disimpan tetap seperti CATEGORIES.
+export const CATEGORY_LABELS: Record<string, string> = {
+  Bug: 'Aplikasi error',
+  Tampilan: 'Tampilan bermasalah',
+  Fitur: 'Minta fitur baru',
+  Akses: 'Tidak bisa masuk',
+  Lainnya: 'Lainnya',
+}
+
 export const PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
   { value: 'urgent', label: 'Tinggi', hint: 'Tidak bisa bekerja sama sekali.' },
   { value: 'medium', label: 'Sedang', hint: 'Terganggu, tetapi masih ada jalan lain.' },

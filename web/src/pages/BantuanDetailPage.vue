@@ -15,6 +15,7 @@ import {
   helpProductKey,
   statusView,
   type HelpTicketDetail,
+  CATEGORY_LABELS,
 } from '../domains/bantuan/bantuan-api'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import { formatDateTime } from '../foundation/format-date'
@@ -155,7 +156,7 @@ watch(() => route.params.id, load, { immediate: true })
         />
         <strong v-if="round > 1" style="align-self: center">Pengerjaan ke-{{ round }}</strong>
       </div>
-      <p class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
+      <p class="muted">{{ CATEGORY_LABELS[ticket.category] ?? ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
 
       <ol class="bn-steps">
         <li
