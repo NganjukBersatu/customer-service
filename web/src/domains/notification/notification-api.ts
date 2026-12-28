@@ -4,6 +4,7 @@ export interface Notification {
   id: string
   ticket_id: string
   ticket_number: string
+  title: string
   product_name: string
   priority: string
   kind: NotificationKind

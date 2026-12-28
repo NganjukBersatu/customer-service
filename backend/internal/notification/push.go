@@ -110,7 +110,7 @@ func (s *Service) pushNew(ctx context.Context, keys PushKeys, logger *slog.Logge
 		}
 		message, err := json.Marshal(map[string]string{
 			"title": title,
-			"body":  "Prioritas " + labels[n.Priority] + ", " + n.ProductName + ", " + n.TicketNumber,
+			"body":  n.Title + "\nPrioritas " + labels[n.Priority] + ", " + n.ProductName + ", " + n.TicketNumber,
 			"url":   "/cs/aduan/" + n.TicketID,
 		})
 		if err != nil {

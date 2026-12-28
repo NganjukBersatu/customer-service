@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import { formatDateTime } from '../foundation/format-date'
+import { PRIORITY_META } from '../domains/ticket/ticket-api'
 import PushButton from '../domains/notification/PushButton.vue'
 import {
   fetchNotifications,
@@ -49,6 +50,10 @@ async function readAll() {
   }
 }
 
+function priorityLabel(value: string) {
+  return PRIORITY_META[value as keyof typeof PRIORITY_META]?.label ?? value
+}
+
 watch(unreadCount, (now, before) => {
   if (now > before) load()
 })
@@ -68,7 +73,7 @@ onMounted(() => load())
   <p v-if="loading" role="status">Memuat notifikasi…</p>
   <p v-else-if="!items.length && !failed" role="status">Belum ada notifikasi.</p>
 
-  <ul v-if="items.length">
+    <ul v-if="items.length">
     <li v-for="n in items" :key="n.id">
       <button
         type="button"
@@ -78,9 +83,11 @@ onMounted(() => load())
         <AppIcon :name="n.is_read ? 'mail-open' : 'mail'" />
         <span>
           <b>{{ notificationTitle(n.kind) }}</b>
-          <small
-            >{{ n.ticket_number }}, {{ n.product_name }}, {{ formatDateTime(n.created_at) }}</small
-          >
+          <span>{{ n.title }}</span>
+          <small>
+            Prioritas {{ priorityLabel(n.priority) }}, {{ n.ticket_number }}, {{ n.product_name }},
+            {{ formatDateTime(n.created_at) }}
+          </small>
           <span v-if="!n.is_read" class="tag">● Belum dibaca</span>
         </span>
       </button>

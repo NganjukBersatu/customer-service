@@ -14,6 +14,7 @@ type NotificationItem struct {
 	ID           string    `json:"id"`
 	TicketID     string    `json:"ticket_id"`
 	TicketNumber string    `json:"ticket_number"`
+	Title        string    `json:"title"`
 	ProductName  string    `json:"product_name"`
 	Priority     string    `json:"priority"`
 	Kind         string    `json:"kind" enum:"new_ticket,reopened,client_reply"`
