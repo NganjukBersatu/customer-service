@@ -65,6 +65,13 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		return nil, nil
 	})
 
+	huma.Patch(api, "/v1/notifications/tickets/{id}", func(ctx context.Context, in *idInput) (*struct{}, error) {
+		if err := s.markTicketRead(ctx, in.ID); err != nil {
+			return nil, fail(err)
+		}
+		return nil, nil
+	})
+
 	huma.Post(api, "/v1/notifications:readAll", func(ctx context.Context, _ *struct{}) (*struct{}, error) {
 		if err := s.markAllRead(ctx); err != nil {
 			return nil, fail(err)

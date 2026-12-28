@@ -15,6 +15,9 @@ UPDATE notifications SET read_at = now() WHERE id = sqlc.arg(id)::text::uuid AND
 -- name: MarkAllRead :exec
 UPDATE notifications SET read_at = now() WHERE read_at IS NULL;
 
+-- name: MarkTicketRead :exec
+UPDATE notifications SET read_at = now() WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND read_at IS NULL;
+
 -- name: SaveSubscription :execrows
 INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
 SELECT u.id, sqlc.arg(endpoint)::text, sqlc.arg(p256dh_key)::text, sqlc.arg(auth_key)::text

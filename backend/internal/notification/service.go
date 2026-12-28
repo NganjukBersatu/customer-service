@@ -50,3 +50,9 @@ func (s *Service) markAllRead(ctx context.Context) error {
 	defer cancel()
 	return s.q.MarkAllRead(ctx)
 }
+
+func (s *Service) markTicketRead(ctx context.Context, ticketID string) error {
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+	return s.q.MarkTicketRead(ctx, ticketID)
+}

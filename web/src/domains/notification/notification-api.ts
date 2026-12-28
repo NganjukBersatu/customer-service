@@ -25,3 +25,6 @@ export async function fetchNotifications(
 
 export const markRead = (id: string) => request(`/v1/notifications/${id}`, 'PATCH')
 export const markAllRead = () => request('/v1/notifications:readAll', 'POST')
+
+export const markTicketRead = (ticketId: string) =>
+  request(`/v1/notifications/tickets/${ticketId}`, 'PATCH')

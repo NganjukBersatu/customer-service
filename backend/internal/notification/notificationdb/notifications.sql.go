@@ -167,6 +167,15 @@ func (q *Queries) MarkRead(ctx context.Context, id string) error {
 	return err
 }
 
+const markTicketRead = `-- name: MarkTicketRead :exec
+UPDATE notifications SET read_at = now() WHERE ticket_id = $1::text::uuid AND read_at IS NULL
+`
+
+func (q *Queries) MarkTicketRead(ctx context.Context, ticketID string) error {
+	_, err := q.db.Exec(ctx, markTicketRead, ticketID)
+	return err
+}
+
 const saveSubscription = `-- name: SaveSubscription :execrows
 INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
 SELECT u.id, $1::text, $2::text, $3::text
