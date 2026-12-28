@@ -93,6 +93,10 @@ WHERE announcements.published_at IS NULL`
 
 func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, announce *Announce) error {
 	p.Reply = strings.TrimSpace(p.Reply)
+	// Aduan yang sudah dibalas tidak lagi "Menunggu".
+	if p.Reply != "" && p.Status == "waiting" {
+		p.Status = "in_progress"
+	}
 	if (p.Status == "resolved" || p.Status == "rejected") && p.Reply == "" {
 		return errReplyRequired
 	}
