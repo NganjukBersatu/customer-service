@@ -233,10 +233,10 @@ watch(code, load, { immediate: true })
 }
 
 /* Badge menempel di pojok kanan atas ikon */
-.bn-badge {
+.bn-tab-ic .bn-badge {
   position: absolute;
-  top: -6px;
-  right: -10px;
+  top: -10px;
+  left: calc(100% - 5px);
   min-width: 16px;
   height: 16px;
   padding: 0 4px;

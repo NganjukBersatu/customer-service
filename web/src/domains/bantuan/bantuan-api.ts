@@ -173,6 +173,7 @@ export interface HelpNotification {
   id: string
   ticket_id: string
   ticket_number: string
+  ticket_title: string
   kind: 'reply' | 'resolved' | 'rejected' | 'closed'
   is_read: boolean
   created_at: string

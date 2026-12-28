@@ -16,6 +16,7 @@ type HelpNotification struct {
 	ID           string    `json:"id"`
 	TicketID     string    `json:"ticket_id"`
 	TicketNumber string    `json:"ticket_number"`
+	TicketTitle  string    `json:"ticket_title"`
 	Kind         string    `json:"kind"`
 	IsRead       bool      `json:"is_read"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -49,8 +50,9 @@ func (s *Store) Notifications(ctx context.Context, code, after string) (HelpNoti
 
 	rows, err := s.db.Query(ctx,
 		`SELECT n.id::text, n.ticket_id::text, n.ticket_number, n.kind,
-		        (n.read_at IS NOT NULL), n.created_at
+		        (n.read_at IS NOT NULL), n.created_at, t.title
 		 FROM client_notifications n JOIN products p ON p.id = n.product_id
+		 JOIN tickets t ON t.id = n.ticket_id
 		 WHERE p.code = $1 AND n.reporter_id = $4 AND ($2::text = '' OR n.id < $2::text::uuid)
 		 ORDER BY n.id DESC
 		 LIMIT $3`, code, after, notifPageSize+1, reporterFrom(ctx).ID)
@@ -61,7 +63,7 @@ func (s *Store) Notifications(ctx context.Context, code, after string) (HelpNoti
 
 	for rows.Next() {
 		var n HelpNotification
-		if err := rows.Scan(&n.ID, &n.TicketID, &n.TicketNumber, &n.Kind, &n.IsRead, &n.CreatedAt); err != nil {
+				if err := rows.Scan(&n.ID, &n.TicketID, &n.TicketNumber, &n.Kind, &n.IsRead, &n.CreatedAt, &n.TicketTitle); err != nil {
 			return page, err
 		}
 		page.Items = append(page.Items, n)
