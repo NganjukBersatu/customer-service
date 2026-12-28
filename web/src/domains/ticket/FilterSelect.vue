@@ -1,17 +1,44 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 
 const props = defineProps<{
   label: string
   options: { value: string; label: string; css?: string }[]
 }>()
 const model = defineModel<string>({ required: true })
+const id = useId()
 const open = ref(false)
+const active = ref(0) // pilihan yang sedang disorot keyboard
+const button = ref<HTMLButtonElement>()
+const list = ref<HTMLUListElement>()
 const selected = computed(() => props.options.find((o) => o.value === model.value))
+
+async function show() {
+  active.value = Math.max(0, props.options.findIndex((o) => o.value === model.value))
+  open.value = true
+  await nextTick()
+  list.value?.focus()
+}
+
+function close() {
+  open.value = false
+  button.value?.focus()
+}
 
 function choose(value: string) {
   model.value = value
-  open.value = false
+  close()
+}
+
+async function move(index: number) {
+  active.value = Math.min(Math.max(index, 0), props.options.length - 1)
+  await nextTick()
+  document.getElementById(`${id}-${active.value}`)?.scrollIntoView({ block: 'nearest' })
+}
+
+function pick() {
+  const option = props.options[active.value]
+  if (option) choose(option.value)
 }
 
 function leave(event: FocusEvent) {
@@ -21,26 +48,55 @@ function leave(event: FocusEvent) {
 </script>
 
 <template>
-  <div class="group" @focusout="leave" @keydown.esc="open = false">
-    <span class="label">{{ label }}</span>
+  <div class="group" @focusout="leave">
+    <span :id="`${id}-label`" class="label">{{ label }}</span>
     <div class="box">
-      <button class="field" :class="{ open }" type="button" :aria-expanded="open" @click="open = !open">
+      <button
+        ref="button"
+        class="field"
+        :class="{ open }"
+        type="button"
+        aria-haspopup="listbox"
+        :aria-expanded="open"
+        :aria-labelledby="`${id}-label ${id}-value`"
+        @click="open ? close() : show()"
+        @keydown.down.prevent="show"
+        @keydown.up.prevent="show"
+      >
         <span v-if="selected?.css" class="dot" :class="selected.css"></span>
-        {{ selected?.label }}
+        <span :id="`${id}-value`">{{ selected?.label }}</span>
       </button>
-      <div v-if="open" class="list">
-        <button
-          v-for="o in options"
+      <ul
+        v-if="open"
+        ref="list"
+        class="list"
+        role="listbox"
+        tabindex="-1"
+        :aria-labelledby="`${id}-label`"
+        :aria-activedescendant="`${id}-${active}`"
+        @keydown.down.prevent="move(active + 1)"
+        @keydown.up.prevent="move(active - 1)"
+        @keydown.home.prevent="move(0)"
+        @keydown.end.prevent="move(options.length - 1)"
+        @keydown.enter.prevent="pick"
+        @keydown.space.prevent="pick"
+        @keydown.esc.prevent.stop="close"
+      >
+        <li
+          v-for="(o, i) in options"
+          :id="`${id}-${i}`"
           :key="o.value"
           class="option"
-          :class="{ active: o.value === model }"
-          type="button"
+          :class="{ selected: o.value === model, active: i === active }"
+          role="option"
+          :aria-selected="o.value === model"
+          @mousemove="active = i"
           @click="choose(o.value)"
         >
           <span v-if="o.css" class="dot" :class="o.css"></span>
           {{ o.label }}
-        </button>
-      </div>
+        </li>
+      </ul>
     </div>
   </div>
 </template>
@@ -95,7 +151,9 @@ function leave(event: FocusEvent) {
   right: 0;
   max-height: 300px;
   overflow-y: auto;
+  margin: 0;
   padding: 4px;
+  list-style: none;
   background: var(--surface);
   border: 1px solid var(--action);
   border-top: 0;
@@ -103,16 +161,9 @@ function leave(event: FocusEvent) {
   box-shadow: 0 8px 24px rgba(23, 36, 45, 0.14);
 }
 
-.option {
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-}
-
-.option:hover { background: var(--bg); }
-.option.active { background: var(--selected); font-weight: 600; }
+.option { min-height: 40px; padding: 8px 10px; border-radius: 6px; }
+.option.selected { color: var(--action); font-weight: 600; }
+.option.active { background: var(--selected); box-shadow: inset 3px 0 var(--action); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .dot.closed { color: var(--muted); }
 </style>
