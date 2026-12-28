@@ -1,8 +1,8 @@
 package help
 
 import (
-	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -43,17 +43,14 @@ func (l *limiter) get(key string, every time.Duration, burst int) *rate.Limiter 
 }
 
 // RateLimit membatasi rute Bantuan per alamat IP.
-func RateLimit(next http.Handler) http.Handler {
+func RateLimit(next http.Handler, trusted []netip.Prefix) http.Handler {
 	l := &limiter{visitors: map[string]*visitor{}}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/v1/help/") {
 			next.ServeHTTP(w, r)
 			return
 		}
-		ip, _, err := net.SplitHostPort(r.RemoteAddr)
-		if err != nil {
-			ip = r.RemoteAddr
-		}
+		ip := clientIP(r.RemoteAddr, r.Header.Values("X-Forwarded-For"), trusted)
 		lim, wait := l.get("all "+ip, time.Second, 60), "1"
 		// Kirim aduan, balasan, unggah, dan masuk sesi dibatasi lebih ketat.
 		p := r.URL.Path
