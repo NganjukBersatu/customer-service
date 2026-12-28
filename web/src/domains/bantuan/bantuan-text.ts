@@ -52,7 +52,7 @@ export const BANTUAN_TEXT = {
   createAnother: 'Buat aduan lain',
 
   listTitle: 'Daftar aduan',
-  listSubtitle: (name: string) => `Pantau aduan yang masih berjalan. Jika statusnya Selesai, pilih selesaikan aduan atau laporkan bahwa masalahnya belum selesai. ${name}.`,
+  listSubtitle: (name: string) => `Pantau aduan yang masih berjalan. Jika statusnya Perlu konfirmasi Anda, pilih selesaikan aduan atau laporkan bahwa masalahnya belum selesai. ${name}.`,
   newTicket: 'Buat aduan baru',
   search: 'Cari nomor atau judul aduan',
   filterStatus: 'Saring status',
@@ -82,7 +82,7 @@ export const BANTUAN_TEXT = {
     'Setelah ditutup, aduan tidak bisa dibuka lagi. Jika masalahnya muncul lagi, buat aduan baru.',
   closeYes: 'Ya, selesaikan',
   closing: 'Menyelesaikan...',
-  closed: (number: string) => `Aduan ${number} sudah diselesaikan.`,
+  closed: (number: string) => `Aduan ${number} sudah ditutup.`,
 
   notFixed: 'Belum selesai',
   reopenTitle: 'Masalahnya belum selesai?',
@@ -92,10 +92,10 @@ export const BANTUAN_TEXT = {
   reopening: 'Mengirim...',
 
   tabHistory: 'Riwayat aduan',
-  historySubtitle: (name: string) => `Aduan ${name} yang sudah selesai atau ditolak.`,
+  historySubtitle: (name: string) => `Aduan ${name} yang sudah ditutup atau ditolak.`,
   emptyActive: (name: string) => `Tidak ada aduan aktif untuk ${name}.`,
   emptyHistory: (name: string) => `Belum ada riwayat aduan untuk ${name}.`,
-  emptyHistoryHint: 'Aduan yang sudah selesai atau ditolak akan tampil di sini.',
+  emptyHistoryHint: 'Aduan yang sudah ditutup atau ditolak akan tampil di sini.',
   backToHistory: 'Kembali ke Riwayat aduan',
   backToList: 'Kembali ke Daftar aduan',
 
@@ -108,7 +108,7 @@ export const BANTUAN_TEXT = {
   notifUnread: 'Belum dibaca',
   notifMore: 'Muat lebih banyak',
   notifReply: 'CS membalas aduan Anda',
-  notifResolved: 'Aduan ditandai selesai, mohon konfirmasi',
+  notifResolved: 'Aduan Anda perlu konfirmasi',
   notifRejected: 'Aduan ditolak',
 
   notifClosed: 'Aduan ditutup otomatis karena tidak ada konfirmasi',

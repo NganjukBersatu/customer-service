@@ -56,9 +56,9 @@ export const STATUS_FILTERS = [
   { value: '', label: 'Semua status' },
   { value: 'waiting', label: 'Menunggu' },
   { value: 'in_progress', label: 'Diproses' },
-  { value: 'resolved', label: 'Menunggu konfirmasi Anda' },
+  { value: 'resolved', label: 'Perlu konfirmasi Anda' },
   { value: 'rejected', label: 'Ditolak' },
-  { value: 'closed', label: 'Selesai' },
+  { value: 'closed', label: 'Ditutup' },
 ]
 
 export function statusView(t: Pick<HelpTicket, 'status'>) {
@@ -68,11 +68,11 @@ export function statusView(t: Pick<HelpTicket, 'status'>) {
     case 'in_progress':
       return { label: 'Diproses', icon: 'loader', css: 'in-progress' }
     case 'resolved':
-      return { label: 'Menunggu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
+      return { label: 'Perlu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
     case 'rejected':
       return { label: 'Ditolak', icon: 'ban', css: 'rejected' }
     default:
-      return { label: 'Selesai', icon: 'circle-check', css: 'resolved' }
+      return { label: 'Ditutup', icon: 'circle-check', css: 'resolved' }
   }
 }
 
