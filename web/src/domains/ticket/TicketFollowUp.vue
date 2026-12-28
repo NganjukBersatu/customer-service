@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { STATUS_META, STATUS_ORDER } from '../../lib/status'
 import FilterSelect from './FilterSelect.vue'
-import { PRIORITY_META, saveFollowUp, type TicketDetail } from './ticket-api'
+import { fetchTicket, PRIORITY_META, saveFollowUp, type TicketDetail } from './ticket-api'
 
 const props = defineProps<{ ticket: TicketDetail }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -88,9 +88,14 @@ async function save() {
     message.value = 'Perubahan disimpan.'
     emit('saved')
   } catch (e) {
-    if (e instanceof Error && e.message === '409') {
-      stale.value = true
-      emit('saved') // memuat ulang data aduan
+        if (e instanceof Error && e.message === '409') {
+      const latest = await fetchTicket(props.ticket.id).catch(() => undefined)
+      if (latest?.status === 'closed') {
+        error.value = 'Aduan sudah ditutup.'
+      } else {
+        stale.value = true
+        emit('saved') // memuat ulang data aduan
+      }
     } else {
       error.value = 'Perubahan tidak tersimpan. Coba lagi.'
     }

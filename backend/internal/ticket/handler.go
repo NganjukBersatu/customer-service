@@ -102,6 +102,8 @@ type followUpInput struct {
 func Register(api huma.API, s *Service, logger *slog.Logger) {
 	fail := func(err error) error {
 		switch {
+		case errors.Is(err, errClosed):
+			return huma.Error409Conflict("Aduan sudah ditutup")
 		case errors.Is(err, errStale):
 			return huma.Error409Conflict("ticket changed")
 		case errors.Is(err, errNotFound):
