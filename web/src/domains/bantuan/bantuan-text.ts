@@ -30,7 +30,9 @@ export const BANTUAN_TEXT = {
   priorityHint:
     'Pilih sesuai kondisi sebenarnya. Prioritas membantu CS menentukan urutan pengerjaan.',
   attachment: 'Lampiran gambar (opsional)',
-  dropHint: 'Seret gambar ke sini. Maksimal 5 gambar JPG atau PNG.',  addImage: 'Tambah gambar',
+  dragHint: 'Seret gambar ke sini.',
+  dropHint: 'Maksimal 5 gambar JPG atau PNG.',
+  addImage: 'Tambah gambar',
   removeFile: (name: string) => `Hapus ${name}`,
   fileType: (name: string) => `${name} ditolak. Hanya gambar JPG atau PNG yang diterima.`,
   fileLimit: 'Lampiran maksimal 5 gambar. Gambar selebihnya tidak ditambahkan.',
@@ -46,13 +48,17 @@ export const BANTUAN_TEXT = {
   doneTitle: 'Aduan terkirim',
   doneNumber: 'Nomor aduan Anda',
   doneHint:
-    'Simpan nomor ini. Setelah CS menandai masalah sudah diperbaiki, selesaikan aduan di Daftar aduan. Jika tidak ada konfirmasi dalam 3 hari, aduan ditutup otomatis.',
+    'Simpan nomor ini. Balasan CS muncul di Notifikasi. Setelah CS menandai masalah sudah diperbaiki, selesaikan aduan di Daftar aduan. Jika tidak ada konfirmasi dalam 3 hari, aduan ditutup otomatis.',
   uploadFailed: 'Aduan sudah terkirim, tetapi gambar berikut gagal diunggah:',
   seeList: 'Lihat Daftar aduan',
+  seeThis: 'Lihat aduan ini',
+  copyNumber: 'Salin nomor',
+  copied: 'Nomor disalin.',
+  copyFailed: 'Gagal menyalin. Salin nomornya secara manual.',
   createAnother: 'Buat aduan lain',
 
   listTitle: 'Daftar aduan',
-  listSubtitle: (name: string) => `Pantau aduan yang masih berjalan. Jika statusnya Selesai, pilih selesaikan aduan atau laporkan bahwa masalahnya belum selesai. ${name}.`,
+  listSubtitle: (name: string) => `Pantau aduan yang masih berjalan. Jika statusnya Perlu konfirmasi Anda, pilih selesaikan aduan atau laporkan bahwa masalahnya belum selesai. ${name}.`,
   newTicket: 'Buat aduan baru',
   search: 'Cari nomor atau judul aduan',
   filterStatus: 'Saring status',
@@ -82,7 +88,7 @@ export const BANTUAN_TEXT = {
     'Setelah ditutup, aduan tidak bisa dibuka lagi. Jika masalahnya muncul lagi, buat aduan baru.',
   closeYes: 'Ya, selesaikan',
   closing: 'Menyelesaikan...',
-  closed: (number: string) => `Aduan ${number} sudah diselesaikan.`,
+  closed: (number: string) => `Aduan ${number} sudah ditutup.`,
 
   notFixed: 'Belum selesai',
   reopenTitle: 'Masalahnya belum selesai?',
@@ -92,10 +98,10 @@ export const BANTUAN_TEXT = {
   reopening: 'Mengirim...',
 
   tabHistory: 'Riwayat aduan',
-  historySubtitle: (name: string) => `Aduan ${name} yang sudah selesai atau ditolak.`,
+  historySubtitle: (name: string) => `Aduan ${name} yang sudah ditutup atau ditolak.`,
   emptyActive: (name: string) => `Tidak ada aduan aktif untuk ${name}.`,
   emptyHistory: (name: string) => `Belum ada riwayat aduan untuk ${name}.`,
-  emptyHistoryHint: 'Aduan yang sudah selesai atau ditolak akan tampil di sini.',
+  emptyHistoryHint: 'Aduan yang sudah ditutup atau ditolak akan tampil di sini.',
   backToHistory: 'Kembali ke Riwayat aduan',
   backToList: 'Kembali ke Daftar aduan',
 
@@ -108,7 +114,7 @@ export const BANTUAN_TEXT = {
   notifUnread: 'Belum dibaca',
   notifMore: 'Muat lebih banyak',
   notifReply: 'CS membalas aduan Anda',
-  notifResolved: 'Aduan ditandai selesai, mohon konfirmasi',
+  notifResolved: 'Aduan Anda perlu konfirmasi',
   notifRejected: 'Aduan ditolak',
 
   notifClosed: 'Aduan ditutup otomatis karena tidak ada konfirmasi',

@@ -46,6 +46,15 @@ export const MAX_BYTES = 10 * 1024 * 1024
 
 export const CATEGORIES = ['Bug', 'Tampilan', 'Fitur', 'Akses', 'Lainnya'] as const
 
+// Nama yang tampil di halaman Bantuan. Nilai yang disimpan tetap seperti CATEGORIES.
+export const CATEGORY_LABELS: Record<string, string> = {
+  Bug: 'Aplikasi error',
+  Tampilan: 'Tampilan bermasalah',
+  Fitur: 'Minta fitur baru',
+  Akses: 'Tidak bisa masuk',
+  Lainnya: 'Lainnya',
+}
+
 export const PRIORITIES: { value: TicketPriority; label: string; hint: string }[] = [
   { value: 'urgent', label: 'Tinggi', hint: 'Tidak bisa bekerja sama sekali.' },
   { value: 'medium', label: 'Sedang', hint: 'Terganggu, tetapi masih ada jalan lain.' },
@@ -56,9 +65,9 @@ export const STATUS_FILTERS = [
   { value: '', label: 'Semua status' },
   { value: 'waiting', label: 'Menunggu' },
   { value: 'in_progress', label: 'Diproses' },
-  { value: 'resolved', label: 'Menunggu konfirmasi Anda' },
+  { value: 'resolved', label: 'Perlu konfirmasi Anda' },
   { value: 'rejected', label: 'Ditolak' },
-  { value: 'closed', label: 'Selesai' },
+  { value: 'closed', label: 'Ditutup' },
 ]
 
 export function statusView(t: Pick<HelpTicket, 'status'>) {
@@ -68,11 +77,11 @@ export function statusView(t: Pick<HelpTicket, 'status'>) {
     case 'in_progress':
       return { label: 'Diproses', icon: 'loader', css: 'in-progress' }
     case 'resolved':
-      return { label: 'Menunggu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
+      return { label: 'Perlu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
     case 'rejected':
       return { label: 'Ditolak', icon: 'ban', css: 'rejected' }
     default:
-      return { label: 'Selesai', icon: 'circle-check', css: 'resolved' }
+      return { label: 'Ditutup', icon: 'circle-check', css: 'resolved' }
   }
 }
 
@@ -164,6 +173,7 @@ export interface HelpNotification {
   id: string
   ticket_id: string
   ticket_number: string
+  ticket_title: string
   kind: 'reply' | 'resolved' | 'rejected' | 'closed'
   is_read: boolean
   created_at: string

@@ -128,7 +128,7 @@ func (h *handler) savePushSubscription(ctx context.Context, in *pushSubInput) (*
 
 var pushTitles = map[string]string{
 	"reply":    "CS membalas aduan Anda",
-	"resolved": "Aduan ditandai selesai, mohon konfirmasi",
+	"resolved": "Aduan Anda perlu konfirmasi",
 	"rejected": "Aduan ditolak",
 	"closed":   "Aduan ditutup otomatis",
 }

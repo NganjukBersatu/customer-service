@@ -15,10 +15,12 @@ import {
   helpProductKey,
   statusView,
   type HelpTicketDetail,
+  CATEGORY_LABELS,
 } from '../domains/bantuan/bantuan-api'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import { formatDateTime } from '../foundation/format-date'
 import ReplyBox from '../domains/bantuan/ReplyBox.vue'
+import { helpUnread } from '../domains/bantuan/bantuan-unread'
 
 const product = inject(helpProductKey)!
 const route = useRoute()
@@ -43,7 +45,7 @@ const steps = computed(() => {
       : [
           { key: 'waiting', label: 'Menunggu' },
           { key: 'in_progress', label: 'Diproses' },
-          { key: 'resolved', label: 'Selesai' },
+          { key: 'resolved', label: 'Perlu konfirmasi Anda' },
           { key: 'closed', label: 'Ditutup' },
         ]
   const now = list.findIndex((x) => x.key === s)
@@ -76,13 +78,21 @@ const photosLeft = computed(() =>
 )
 
 // Muat ulang tanpa mengosongkan halaman, supaya pesan unggahan tidak hilang.
-async function refresh() {
+// silent: muat ulang otomatis; kalau gagal, halaman yang sedang dibaca dibiarkan.
+async function refresh(silent = false) {
+  const id = String(route.params.id)
   try {
-    ticket.value = await fetchHelpTicket(product.value.code, String(route.params.id))
+    const fresh = await fetchHelpTicket(product.value.code, id)
+    if (id === String(route.params.id)) ticket.value = fresh
   } catch (e) {
-    failed.value = errorMessage(e)
+    if (!silent) failed.value = errorMessage(e)
   }
 }
+
+// Ada notifikasi baru (angka dicek layout tiap 15 detik): ambil balasan dan status terbaru.
+watch(helpUnread, (now, before) => {
+  if (now > before && ticket.value) void refresh(true)
+})
 
 async function confirmClose() {
   if (!ticket.value || closing.value) return
@@ -144,9 +154,9 @@ watch(() => route.params.id, load, { immediate: true })
               : ''
           "
         />
-        <strong v-if="round > 1" style="align-self: center">Aduan ke-{{ round }}</strong>
+        <strong v-if="round > 1" style="align-self: center">Pengerjaan ke-{{ round }}</strong>
       </div>
-      <p class="muted">{{ ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
+      <p class="muted">{{ CATEGORY_LABELS[ticket.category] ?? ticket.category }}, {{ formatDate(ticket.created_at) }}</p>
 
       <ol class="bn-steps">
         <li
@@ -180,13 +190,13 @@ watch(() => route.params.id, load, { immediate: true })
         :code="product.code"
         :ticket-id="ticket.id"
         :max="photosLeft"
-        @uploaded="refresh"
+        @uploaded="refresh()"
       />
 
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
       <template v-for="r in thread" :key="r.id">
-        <p v-if="r.newRound && round > 1"><strong>Aduan ke-{{ r.round }}</strong></p>
+        <p v-if="r.newRound && r.round > 1"><strong>Pengerjaan ke-{{ r.round }}</strong></p>
         <div class="bn-reply">
           <small class="muted">
             {{ r.author === 'cs' ? 'Tim CS' : r.is_follow_up ? 'Balasan Anda' : 'Anda (belum selesai)' }}, {{ formatDateTime(r.created_at) }}
@@ -214,7 +224,10 @@ watch(() => route.params.id, load, { immediate: true })
         :used="ticket.attachments.length"
         @done="(failed) => { uploadFailed = failed; refresh() }"
       />
-      
+
+      <p v-if="ticket.status === 'resolved' && ticket.auto_close_at" class="muted">
+        {{ T.autoClose(formatDate(ticket.auto_close_at)) }}
+      </p>
       <div v-if="ticket.status === 'resolved'" class="bn-btns bn-finish">
         <button type="button" class="btn primary" @click="dlg?.showModal()">{{ T.finish }}</button>
         <button type="button" class="btn" @click="reopenDlg?.open()">{{ T.notFixed }}</button>
