@@ -95,7 +95,10 @@ onMounted(load)
       <p class="muted">
         {{ ticket.product_name }}, {{ ticket.category }}, {{ formatDate(ticket.created_at) }}
       </p>
-
+      <p class="muted">
+        Pelapor: <strong>{{ ticket.reporter_name || ticket.reporter_id || 'tidak tercatat' }}</strong>
+      </p>
+      
       <ol class="steps">
         <li v-for="s in steps" :key="s.label" :class="{ current: s.current, done: s.done }">
           <span class="name">

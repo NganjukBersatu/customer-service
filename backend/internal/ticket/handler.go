@@ -77,11 +77,13 @@ type attachmentInput struct {
 type detailOutput struct {
 	Body struct {
 		Item
-		Category    string       `json:"category"`
-		Description string       `json:"description"`
-		Replies     []Reply      `json:"replies"`
-		Attachments []Attachment `json:"attachments"`
-		Version     string       `json:"version"`
+		Category     string       `json:"category"`
+		Description  string       `json:"description"`
+		Replies      []Reply      `json:"replies"`
+		Attachments  []Attachment `json:"attachments"`
+		Version      string       `json:"version"`
+		ReporterName string       `json:"reporter_name"`
+		ReporterID   string       `json:"reporter_id"`
 	}
 }
 
@@ -160,6 +162,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		}
 		out.Body.Category, out.Body.Description = row.Category, row.Description
 		out.Body.Version = row.Version
+		out.Body.ReporterName, out.Body.ReporterID = row.ReporterName, row.ReporterID
 		out.Body.Replies = make([]Reply, 0, len(replies))
 		for _, r := range replies {
 			out.Body.Replies = append(out.Body.Replies, Reply{
