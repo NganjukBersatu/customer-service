@@ -96,8 +96,20 @@ function edit(a: AdminAnnouncement) {
   window.scrollTo(0, 0)
 }
 
+const dialog = ref<HTMLDialogElement | null>(null)
+const removing = ref<AdminAnnouncement | null>(null)
+
+// tombol Hapus: hanya membuka dialog konfirmasi
 function remove(a: AdminAnnouncement) {
-  if (!window.confirm(`Hapus "${a.title}"?`)) return
+  removing.value = a
+  dialog.value?.showModal()
+}
+
+// tombol Hapus di dalam dialog: baru benar-benar menghapus
+function confirmRemove() {
+  const a = removing.value
+  dialog.value?.close()
+  if (!a) return
   if (editing.value === a.id) reset()
   void run(() => deleteAnnouncement(a.id))
 }
@@ -228,6 +240,14 @@ onMounted(() =>
       </article>
     </div>
   </div>
+    <dialog ref="dialog" aria-labelledby="remove-title">
+    <h2 id="remove-title">Hapus pengumuman?</h2>
+    <p>"{{ removing?.title }}" akan dihapus.</p>
+    <div class="dialog-actions">
+      <button class="btn" type="button" @click="dialog?.close()">Batal</button>
+      <button class="solid red" type="button" @click="confirmRemove">Hapus</button>
+    </div>
+  </dialog>
 </template>
 
 <style scoped>
@@ -278,4 +298,13 @@ article {
 .blue { background: var(--action); }
 .red { background: #b3261e; }
 .green { background: #1d6b3a; }
+dialog {
+  width: calc(100% - 32px); max-width: 400px; padding: 20px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+}
+dialog::backdrop { background: color-mix(in srgb, var(--text) 50%, transparent); }
+dialog h2 { margin: 0 0 12px; font-size: 16px; }
+dialog p { margin: 0; overflow-wrap: anywhere; }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 </style>
