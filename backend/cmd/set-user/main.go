@@ -53,8 +53,6 @@ func run() error {
 		return errors.New("username harus 1 sampai 50 karakter")
 	case errors.Is(err, auth.ErrPasswordLength):
 		return fmt.Errorf("password harus %d sampai %d karakter", auth.MinPasswordLen, auth.MaxPasswordLen)
-	case errors.Is(err, auth.ErrOtherUserExists):
-		return errors.New("sudah ada akun penangan lain; sistem ini hanya memakai satu akun")
 	case err != nil:
 		return err
 	}

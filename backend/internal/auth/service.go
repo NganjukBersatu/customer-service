@@ -32,9 +32,8 @@ var (
 	errInvalidCredentials = errors.New("invalid credentials")
 	errNoSession          = errors.New("no active session")
 
-	ErrUsernameLength  = errors.New("username must be 1-50 characters")
-	ErrPasswordLength  = errors.New("password must be 8-128 characters")
-	ErrOtherUserExists = errors.New("another handler account already exists")
+	ErrUsernameLength = errors.New("username must be 1-50 characters")
+	ErrPasswordLength = errors.New("password must be 8-128 characters")
 )
 
 type User struct {
@@ -161,7 +160,7 @@ func (s *Service) logout(ctx context.Context, token string) error {
 	return nil
 }
 
-// SetUser membuat satu-satunya akun penangan, atau mengganti kata sandinya bila username sudah ada.
+// SetUser membuat akun penangan baru, atau mengganti kata sandinya bila username sudah ada.
 func (s *Service) SetUser(ctx context.Context, username, password string) (bool, error) {
 	username = normalizeUsername(username)
 	if n := utf8.RuneCountInString(username); n < 1 || n > maxUsernameLen {
@@ -194,13 +193,6 @@ func (s *Service) SetUser(ctx context.Context, username, password string) (bool,
 		return false, fmt.Errorf("get user: %w", err)
 	}
 
-	total, err := s.q.CountUsers(ctx)
-	if err != nil {
-		return false, fmt.Errorf("count users: %w", err)
-	}
-	if total > 0 {
-		return false, ErrOtherUserExists
-	}
 	if err := s.q.CreateUser(ctx, authdb.CreateUserParams{Username: username, PasswordHash: hash}); err != nil {
 		return false, fmt.Errorf("create user: %w", err)
 	}
