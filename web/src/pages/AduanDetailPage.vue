@@ -91,7 +91,10 @@ onMounted(load)
 
   <div class="card">
     <p v-if="loading" role="status">Memuat aduan…</p>
-    <p v-else-if="!ticket" role="alert">Aduan tidak dapat dimuat.</p>
+    <div v-else-if="!ticket" role="alert">
+      <p>Aduan tidak dapat dimuat.</p>
+      <button class="btn" type="button" @click="loading = true; load()">Coba lagi</button>
+    </div>
     <template v-else>
       <p class="number">{{ ticket.ticket_number }}</p>
       <h1>{{ ticket.title }}</h1>
