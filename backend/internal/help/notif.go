@@ -63,7 +63,7 @@ func (s *Store) Notifications(ctx context.Context, code, after string) (HelpNoti
 
 	for rows.Next() {
 		var n HelpNotification
-				if err := rows.Scan(&n.ID, &n.TicketID, &n.TicketNumber, &n.Kind, &n.IsRead, &n.CreatedAt, &n.TicketTitle); err != nil {
+		if err := rows.Scan(&n.ID, &n.TicketID, &n.TicketNumber, &n.Kind, &n.IsRead, &n.CreatedAt, &n.TicketTitle); err != nil {
 			return page, err
 		}
 		page.Items = append(page.Items, n)
