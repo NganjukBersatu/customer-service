@@ -91,6 +91,9 @@
   .bantuan td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 4px 0; text-align: right; }
   .bantuan td::before { content: attr(data-label); color: var(--muted); font-size: 12px; text-align: left; flex: none; }
   .bantuan .bn-pgn { flex-direction: column; text-align: center; }
+  .bantuan .bn-pgn .bn-pb { width: 100%; flex-wrap: wrap; }
+  .bantuan .bn-pb span { order: -1; width: 100%; }
+  .bantuan .bn-pb .btn { flex: 1; justify-content: center; }
 }
 
 /* dialog konfirmasi */

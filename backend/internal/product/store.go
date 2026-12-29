@@ -27,13 +27,6 @@ type Product struct {
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// Connection dipakai halaman Bantuan di produk klien untuk memastikan sambungan.
-type Connection struct {
-	Code   string `json:"code"`
-	Name   string `json:"name"`
-	Active bool   `json:"active"`
-}
-
 type Store struct{ db *pgxpool.Pool }
 
 func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
@@ -122,16 +115,6 @@ WHERE id = $1::uuid AND deleted_at IS NULL`, id, name, active)
 	return s.Get(ctx, id)
 }
 
-func (s *Store) Connection(ctx context.Context, code string) (Connection, error) {
-	var c Connection
-	err := s.db.QueryRow(ctx,
-		`SELECT code, name, is_active FROM products WHERE code = $1 AND deleted_at IS NULL`,
-		strings.ToUpper(strings.TrimSpace(code))).Scan(&c.Code, &c.Name, &c.Active)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Connection{}, ErrNotFound
-	}
-	return c, err
-}
 
 // constraint mengembalikan nama aturan unik yang dilanggar (kalau ada).
 func constraint(err error) string {
