@@ -31,7 +31,6 @@ type updateInput struct {
 	}
 }
 
-
 func cleanName(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 func fail(ctx context.Context, err error) error {

@@ -19,15 +19,15 @@ type Service struct{ q *notificationdb.Queries }
 
 func NewService(pool *pgxpool.Pool) *Service { return &Service{q: notificationdb.New(pool)} }
 
-func (s *Service) list(ctx context.Context, after string) ([]notificationdb.ListRow, string, int64, error) {
+func (s *Service) list(ctx context.Context, userID, after string) ([]notificationdb.ListRow, string, int64, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	rows, err := s.q.List(ctx, after)
+	rows, err := s.q.List(ctx, notificationdb.ListParams{UserID: userID, After: after})
 	if err != nil {
 		return nil, "", 0, fmt.Errorf("list notifications: %w", err)
 	}
-	unread, err := s.q.CountUnread(ctx)
+	unread, err := s.q.CountUnread(ctx, userID)
 	if err != nil {
 		return nil, "", 0, fmt.Errorf("count unread: %w", err)
 	}
@@ -39,20 +39,20 @@ func (s *Service) list(ctx context.Context, after string) ([]notificationdb.List
 	return rows, next, unread, nil
 }
 
-func (s *Service) markRead(ctx context.Context, id string) error {
+func (s *Service) markRead(ctx context.Context, userID, id string) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	return s.q.MarkRead(ctx, id)
+	return s.q.MarkRead(ctx, notificationdb.MarkReadParams{UserID: userID, ID: id})
 }
 
-func (s *Service) markAllRead(ctx context.Context) error {
+func (s *Service) markAllRead(ctx context.Context, userID string) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	return s.q.MarkAllRead(ctx)
+	return s.q.MarkAllRead(ctx, userID)
 }
 
-func (s *Service) markTicketRead(ctx context.Context, ticketID string) error {
+func (s *Service) markTicketRead(ctx context.Context, userID, ticketID string) error {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	return s.q.MarkTicketRead(ctx, ticketID)
+	return s.q.MarkTicketRead(ctx, notificationdb.MarkTicketReadParams{UserID: userID, TicketID: ticketID})
 }

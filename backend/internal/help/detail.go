@@ -9,10 +9,10 @@ import (
 )
 
 type HelpReply struct {
-	ID        string    `json:"id"`
-	Author    string    `json:"author"`
-	Body      string    `json:"body"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         string    `json:"id"`
+	Author     string    `json:"author"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"created_at"`
 	IsFollowUp bool      `json:"is_follow_up"`
 }
 
@@ -64,7 +64,7 @@ func (s *Store) Detail(ctx context.Context, code, id string) (HelpTicketDetail, 
 	for rows.Next() {
 		var r HelpReply
 		if err := rows.Scan(&r.ID, &r.Author, &r.Body, &r.CreatedAt, &r.IsFollowUp); err != nil {
-		return d, err
+			return d, err
 		}
 		d.Replies = append(d.Replies, r)
 	}

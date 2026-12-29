@@ -96,7 +96,7 @@ ON CONFLICT (ticket_id) DO UPDATE
 SET level = EXCLUDED.level, title = EXCLUDED.title, body = EXCLUDED.body, resolved_at = EXCLUDED.resolved_at
 WHERE announcements.published_at IS NULL`
 
-func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, announce *Announce) error {
+func (s *Service) followUp(ctx context.Context, userID string, p ticketdb.UpdateTicketParams, announce *Announce) error {
 	p.Reply = strings.TrimSpace(p.Reply)
 	// Aduan yang sudah dibalas tidak lagi "Menunggu".
 	if p.Reply != "" && p.Status == "waiting" {
@@ -130,7 +130,7 @@ func (s *Service) followUp(ctx context.Context, p ticketdb.UpdateTicketParams, a
 		return errStale
 	}
 	if p.Reply != "" {
-		n, err = q.CreateReply(ctx, ticketdb.CreateReplyParams{TicketID: p.ID, Body: p.Reply})
+		n, err = q.CreateReply(ctx, ticketdb.CreateReplyParams{TicketID: p.ID, UserID: userID, Body: p.Reply})
 		if err != nil {
 			return fmt.Errorf("create reply: %w", err)
 		}

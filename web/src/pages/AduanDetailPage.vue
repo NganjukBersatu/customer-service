@@ -91,7 +91,10 @@ onMounted(load)
 
   <div class="card">
     <p v-if="loading" role="status">Memuat aduan…</p>
-    <p v-else-if="!ticket" role="alert">Aduan tidak dapat dimuat.</p>
+    <div v-else-if="!ticket" role="alert">
+      <p>Aduan tidak dapat dimuat.</p>
+      <button class="btn" type="button" @click="loading = true; load()">Coba lagi</button>
+    </div>
     <template v-else>
       <p class="number">{{ ticket.ticket_number }}</p>
       <h1>{{ ticket.title }}</h1>
@@ -143,8 +146,7 @@ onMounted(load)
         <p v-if="r.newRound && round > 1"><strong>Aduan ke-{{ r.round }}</strong></p>
         <div class="reply">
           <span class="muted">
-            {{ r.author === 'cs' ? 'Anda' : r.is_follow_up ? 'Balasan klien' : 'Klien (belum selesai)' }},
-            {{ formatDateTime(r.created_at) }}
+            {{ r.author === 'cs' ? r.cs_name || 'CS' : r.is_follow_up ? 'Balasan klien' : 'Klien (belum selesai)' }},            {{ formatDateTime(r.created_at) }}
           </span>
           <p>{{ r.body }}</p>
           <ul v-if="imagesOf(r.id).length" class="gallery">

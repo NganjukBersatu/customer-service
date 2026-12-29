@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket/ticketdb"
 )
 
@@ -32,6 +33,7 @@ type Reply struct {
 	Body       string    `json:"body"`
 	CreatedAt  time.Time `json:"created_at"`
 	IsFollowUp bool      `json:"is_follow_up"`
+	CSName     string    `json:"cs_name"`
 }
 
 type Attachment struct {
@@ -105,17 +107,17 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		case errors.Is(err, errClosed):
 			return huma.Error409Conflict("Aduan sudah ditutup")
 		case errors.Is(err, errStale):
-			return huma.Error409Conflict("ticket changed")
+			return huma.Error409Conflict("Aduan sudah berubah.")
 		case errors.Is(err, errNotFound):
-			return huma.Error404NotFound("ticket not found")
+			return huma.Error404NotFound("Aduan tidak ditemukan.")
 		case errors.Is(err, errReplyRequired):
-			return huma.NewError(http.StatusBadRequest, "reply required")
+			return huma.NewError(http.StatusBadRequest, "Tulis tanggapan dulu.")
 		case errors.Is(err, errTitleRequired):
-			return huma.NewError(http.StatusBadRequest, "announcement title required")
+			return huma.NewError(http.StatusBadRequest, "Judul pengumuman wajib diisi.")
 
 		}
 		logger.Error("ticket request failed", "error", err)
-		return huma.Error500InternalServerError("internal error")
+		return huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 	}
 
 	huma.Get(api, "/v1/tickets", func(ctx context.Context, in *listInput) (*listOutput, error) {
@@ -170,6 +172,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		for _, r := range replies {
 			out.Body.Replies = append(out.Body.Replies, Reply{
 				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt, IsFollowUp: r.IsFollowUp,
+				CSName: r.CsName,
 			})
 		}
 		out.Body.Attachments = make([]Attachment, 0, len(files))
@@ -199,7 +202,11 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	})
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
-		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
+		user, ok := auth.UserFromContext(ctx)
+		if !ok {
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
+		}
+		err := s.followUp(ctx, user.ID, ticketdb.UpdateTicketParams{
 			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply, Version: in.Body.Version, Priority: in.Body.Priority,
 		}, in.Body.Announce)
 		if err != nil {

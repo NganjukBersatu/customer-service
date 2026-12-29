@@ -27,7 +27,7 @@ export interface TicketDetail extends Ticket {
   reporter_name: string
   reporter_id: string
   description: string
-  replies: { id: string; author: 'cs' | 'client'; body: string; created_at: string; is_follow_up: boolean }[]
+  replies: { id: string; author: 'cs' | 'client'; body: string; created_at: string; is_follow_up: boolean; cs_name: string }[]
   attachments: TicketAttachment[]
 }
 

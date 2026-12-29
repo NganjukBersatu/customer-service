@@ -80,7 +80,7 @@ func RegisterSummary(api huma.API, db *pgxpool.Pool, logger *slog.Logger) {
 		d, err := dashboardSummary(ctx, db)
 		if err != nil {
 			logger.Error("dashboard summary failed", "error", err)
-			return nil, huma.Error500InternalServerError("internal error")
+			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 		return &dashboardOutput{Body: d}, nil
 	})

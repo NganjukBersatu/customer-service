@@ -80,6 +80,12 @@ type Notification struct {
 	Kind         string
 }
 
+type NotificationRead struct {
+	NotificationID pgtype.UUID
+	UserID         pgtype.UUID
+	ReadAt         time.Time
+}
+
 type Product struct {
 	ID           pgtype.UUID
 	Code         string

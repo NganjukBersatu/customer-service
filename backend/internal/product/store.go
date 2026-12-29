@@ -115,7 +115,6 @@ WHERE id = $1::uuid AND deleted_at IS NULL`, id, name, active)
 	return s.Get(ctx, id)
 }
 
-
 // constraint mengembalikan nama aturan unik yang dilanggar (kalau ada).
 func constraint(err error) string {
 	var pgErr *pgconn.PgError

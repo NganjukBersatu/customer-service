@@ -77,7 +77,8 @@ WHERE t.id = sqlc.arg(id)::text::uuid AND t.deleted_at IS NULL;
 SELECT name FROM products WHERE deleted_at IS NULL ORDER BY name;
 
 -- name: ListReplies :many
-SELECT id::text AS id, author, body, created_at, is_follow_up
+SELECT id::text AS id, author, body, created_at, is_follow_up,
+       COALESCE((SELECT u.username FROM users u WHERE u.id = replies.user_id), '')::text AS cs_name
 FROM replies
 WHERE ticket_id = sqlc.arg(ticket_id)::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id;
@@ -111,9 +112,7 @@ WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NUL
 INSERT INTO replies (ticket_id, user_id, body)
 SELECT sqlc.arg(ticket_id)::text::uuid, u.id, sqlc.arg(body)::text
 FROM users u
-WHERE u.deleted_at IS NULL
-ORDER BY u.created_at, u.id
-LIMIT 1;
+WHERE u.id = sqlc.arg(user_id)::text::uuid AND u.deleted_at IS NULL;
 
 -- name: CloseDueTickets :execrows
 UPDATE tickets SET status = 'closed', closed_at = now(), updated_at = now()

@@ -54,10 +54,10 @@ func requireLogin(api huma.API, s *Service, public []string, logger *slog.Logger
 		case err == nil:
 			next(huma.WithValue(ctx, ctxKey{}, user))
 		case errors.Is(err, errNoSession):
-			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "login required")
+			_ = huma.WriteErr(api, ctx, http.StatusUnauthorized, "Silakan login dulu.")
 		default:
 			logger.Error("session check failed", "error", err)
-			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, "internal error")
+			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, "Terjadi kesalahan di server. Coba lagi.")
 		}
 	}
 }

@@ -65,7 +65,7 @@ func Register(api huma.API, s *Store, logger *slog.Logger) {
 			return huma.Error404NotFound("Pengumuman tidak ditemukan.")
 		}
 		logger.Error("announcement request failed", "error", err)
-		return huma.Error500InternalServerError("internal error")
+		return huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 	}
 	cleanTitle := func(title string) (string, error) {
 		title = strings.TrimSpace(title)

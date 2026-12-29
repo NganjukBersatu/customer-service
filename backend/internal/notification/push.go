@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification/notificationdb"
 	"github.com/NganjukBersatu/customer-service/backend/internal/pushurl"
 	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
@@ -46,6 +47,11 @@ func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) 
 	})
 
 	huma.Post(api, "/v1/push/subscriptions", func(ctx context.Context, in *subscribeInput) (*struct{}, error) {
+		user, ok := auth.UserFromContext(ctx)
+		if !ok {
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
+		}
+
 		ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 		defer cancel()
 
@@ -54,11 +60,12 @@ func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) 
 		}
 
 		saved, err := s.q.SaveSubscription(ctx, notificationdb.SaveSubscriptionParams{
+			UserID:   user.ID,
 			Endpoint: in.Body.Endpoint, P256dhKey: in.Body.P256dh, AuthKey: in.Body.Auth,
 		})
 		if err != nil || saved == 0 {
 			logger.Error("save subscription failed", "error", err, "saved", saved)
-			return nil, huma.Error500InternalServerError("internal error")
+			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 		return nil, nil
 	})
