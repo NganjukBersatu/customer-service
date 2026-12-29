@@ -12,6 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 )
 
 const (
@@ -97,10 +99,10 @@ type uploadOutput struct{ Body HelpAttachment }
 
 // Register memasang endpoint halaman Bantuan klien (tanpa login, dikunci kode produk).
 func Register(api huma.API, store *Store, logger *slog.Logger) {
-	h := &handler{store: store, logger: logger, uploadDir: uploadDir()}
+	h := &handler{store: store, logger: logger, uploadDir: shared.UploadDir()}
 	tags := []string{"Bantuan"}
 
-		// Harus sebelum pendaftaran rute.
+	// Harus sebelum pendaftaran rute.
 	api.UseMiddleware(h.requireReporter(api))
 
 	huma.Register(api, huma.Operation{

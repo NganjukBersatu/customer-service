@@ -8,14 +8,6 @@ import (
 	"path/filepath"
 )
 
-// uploadDir adalah folder penyimpanan gambar. Bisa diatur lewat UPLOAD_DIR di .env.
-func uploadDir() string {
-	if dir := os.Getenv("UPLOAD_DIR"); dir != "" {
-		return dir
-	}
-	return "uploads"
-}
-
 // imageType menentukan jenis gambar dari isi berkas, bukan dari nama atau header kiriman.
 func imageType(data []byte) (contentType, ext string, ok bool) {
 	switch http.DetectContentType(data) {

@@ -71,6 +71,9 @@ export async function api<T>(
     if (res.status === 401 && code === 'unauthorized') onUnauthorized?.()
         // Batas permintaan menjawab dengan teks biasa, jadi kodenya diisi dari status.
     if (res.status === 429) code = 'rate_limited'
+        if (!code && res.status >= 500) {
+      throw new ApiError(res.status, 'Tidak dapat terhubung ke server. Periksa koneksi Anda.')
+    }
     throw new ApiError(res.status, ERROR_TEXT[code] ?? GENERIC_ERROR, code, retryAfter)
   }
 

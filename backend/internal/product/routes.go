@@ -16,7 +16,6 @@ type ListBody struct {
 
 type listOutput struct{ Body ListBody }
 type productOutput struct{ Body Product }
-type connectionOutput struct{ Body Connection }
 
 type createInput struct {
 	Body struct {
@@ -32,9 +31,6 @@ type updateInput struct {
 	}
 }
 
-type connectionInput struct {
-	Code string `path:"code" maxLength:"50"`
-}
 
 func cleanName(s string) string { return strings.Join(strings.Fields(s), " ") }
 
@@ -50,7 +46,6 @@ func fail(ctx context.Context, err error) error {
 }
 
 // Register memasang semua endpoint produk.
-// TODO login: pasang middleware login mentor pada route /v1/cs/* (jangan pada /v1/products/*).
 func Register(api huma.API, s *Store) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-products",
@@ -110,18 +105,4 @@ func Register(api huma.API, s *Store) {
 		return &productOutput{Body: p}, nil
 	})
 
-	// Publik, tanpa login: dipakai halaman Bantuan di produk klien.
-	huma.Register(api, huma.Operation{
-		OperationID: "check-product-connection",
-		Method:      http.MethodGet,
-		Path:        "/v1/products/{code}/connection",
-		Summary:     "Cek apakah produk masih terhubung ke web CS",
-		Tags:        []string{"Produk"},
-	}, func(ctx context.Context, in *connectionInput) (*connectionOutput, error) {
-		c, err := s.Connection(ctx, in.Code)
-		if err != nil {
-			return nil, fail(ctx, err)
-		}
-		return &connectionOutput{Body: c}, nil
-	})
 }
