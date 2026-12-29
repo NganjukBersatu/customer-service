@@ -44,13 +44,13 @@ type idInput struct {
 func Register(api huma.API, s *Service, logger *slog.Logger) {
 	fail := func(err error) error {
 		logger.Error("notification request failed", "error", err)
-		return huma.Error500InternalServerError("internal error")
+		return huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 	}
 
 	huma.Get(api, "/v1/notifications", func(ctx context.Context, in *listInput) (*notificationListOutput, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 		rows, next, unread, err := s.list(ctx, user.ID, in.After)
 		if err != nil {
@@ -68,7 +68,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Patch(api, "/v1/notifications/{id}", func(ctx context.Context, in *idInput) (*struct{}, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 		if err := s.markRead(ctx, user.ID, in.ID); err != nil {
 			return nil, fail(err)
@@ -79,7 +79,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Patch(api, "/v1/notifications/tickets/{id}", func(ctx context.Context, in *idInput) (*struct{}, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 		if err := s.markTicketRead(ctx, user.ID, in.ID); err != nil {
 			return nil, fail(err)
@@ -90,7 +90,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	huma.Post(api, "/v1/notifications:readAll", func(ctx context.Context, _ *struct{}) (*struct{}, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 		if err := s.markAllRead(ctx, user.ID); err != nil {
 			return nil, fail(err)

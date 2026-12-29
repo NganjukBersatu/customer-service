@@ -49,7 +49,7 @@ func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) 
 	huma.Post(api, "/v1/push/subscriptions", func(ctx context.Context, in *subscribeInput) (*struct{}, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 
 		ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -65,7 +65,7 @@ func RegisterPush(api huma.API, s *Service, keys PushKeys, logger *slog.Logger) 
 		})
 		if err != nil || saved == 0 {
 			logger.Error("save subscription failed", "error", err, "saved", saved)
-			return nil, huma.Error500InternalServerError("internal error")
+			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 		return nil, nil
 	})

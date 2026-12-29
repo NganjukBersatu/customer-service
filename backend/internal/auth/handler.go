@@ -77,7 +77,7 @@ func tooManyAttempts(wait time.Duration) error {
 	headers := http.Header{}
 	headers.Set("Retry-After", strconv.Itoa(seconds))
 	return huma.ErrorWithHeaders(
-		httpapi.NewCodedError(http.StatusTooManyRequests, "rate_limited", "too many login attempts"),
+		httpapi.NewCodedError(http.StatusTooManyRequests, "rate_limited", "Terlalu banyak percobaan login. Coba lagi nanti."),
 		headers,
 	)
 }
@@ -111,10 +111,10 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 		switch {
 		case err == nil:
 		case errors.Is(err, errInvalidCredentials):
-			return nil, httpapi.NewCodedError(http.StatusUnauthorized, "invalid_credentials", "invalid credentials")
+			return nil, httpapi.NewCodedError(http.StatusUnauthorized, "invalid_credentials", "Username atau password salah.")
 		default:
 			logger.Error("login failed", "error", err)
-			return nil, huma.Error500InternalServerError("internal error")
+			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 
 		out := &loginOutput{SetCookie: cookie(token, int(s.max.Seconds()))}
@@ -125,7 +125,7 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 	huma.Post(api, "/v1/auth/logout", func(ctx context.Context, in *logoutInput) (*logoutOutput, error) {
 		if err := s.logout(ctx, in.Token); err != nil {
 			logger.Error("logout failed", "error", err)
-			return nil, huma.Error500InternalServerError("internal error")
+			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 		return &logoutOutput{SetCookie: cookie("", -1)}, nil
 	})
@@ -133,7 +133,7 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 	huma.Get(api, "/v1/auth/me", func(ctx context.Context, _ *struct{}) (*meOutput, error) {
 		user, ok := UserFromContext(ctx)
 		if !ok {
-			return nil, huma.Error401Unauthorized("login required")
+			return nil, huma.Error401Unauthorized("Silakan login dulu.")
 		}
 		out := &meOutput{}
 		out.Body.User = UserBody{ID: user.ID, Username: user.Username}
