@@ -55,11 +55,13 @@ func (q *Queries) ClaimUnpushed(ctx context.Context) ([]ClaimUnpushedRow, error)
 }
 
 const countUnread = `-- name: CountUnread :one
-SELECT count(*) FROM notifications WHERE read_at IS NULL
+SELECT count(*) FROM notifications n
+WHERE NOT EXISTS (SELECT 1 FROM notification_reads r
+                  WHERE r.notification_id = n.id AND r.user_id = $1::text::uuid)
 `
 
-func (q *Queries) CountUnread(ctx context.Context) (int64, error) {
-	row := q.db.QueryRow(ctx, countUnread)
+func (q *Queries) CountUnread(ctx context.Context, userID string) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnread, userID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -78,12 +80,19 @@ const list = `-- name: List :many
 SELECT id::text AS id, ticket_id::text AS ticket_id, ticket_number,
        COALESCE((SELECT t.title FROM tickets t WHERE t.id = notifications.ticket_id), '')::text AS title,
        product_name, priority, kind,
-       (read_at IS NOT NULL)::bool AS is_read, created_at
+        (EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = notifications.id
+        AND r.user_id = $1::text::uuid))::bool AS is_read,
+       created_at
 FROM notifications
-WHERE $1::text = '' OR id < NULLIF($1::text, '')::uuid
+WHERE $2::text = '' OR id < NULLIF($2::text, '')::uuid
 ORDER BY id DESC
 LIMIT 51
 `
+
+type ListParams struct {
+	UserID string
+	After  string
+}
 
 type ListRow struct {
 	ID           string
@@ -97,8 +106,8 @@ type ListRow struct {
 	CreatedAt    time.Time
 }
 
-func (q *Queries) List(ctx context.Context, after string) ([]ListRow, error) {
-	rows, err := q.db.Query(ctx, list, after)
+func (q *Queries) List(ctx context.Context, arg ListParams) ([]ListRow, error) {
+	rows, err := q.db.Query(ctx, list, arg.UserID, arg.After)
 	if err != nil {
 		return nil, err
 	}
@@ -158,29 +167,46 @@ func (q *Queries) ListSubscriptions(ctx context.Context) ([]ListSubscriptionsRow
 }
 
 const markAllRead = `-- name: MarkAllRead :exec
-UPDATE notifications SET read_at = now() WHERE read_at IS NULL
+INSERT INTO notification_reads (notification_id, user_id)
+SELECT n.id, $1::text::uuid FROM notifications n
+ON CONFLICT DO NOTHING
 `
 
-func (q *Queries) MarkAllRead(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, markAllRead)
+func (q *Queries) MarkAllRead(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, markAllRead, userID)
 	return err
 }
 
 const markRead = `-- name: MarkRead :exec
-UPDATE notifications SET read_at = now() WHERE id = $1::text::uuid AND read_at IS NULL
+INSERT INTO notification_reads (notification_id, user_id)
+SELECT n.id, $1::text::uuid FROM notifications n WHERE n.id = $2::text::uuid
+ON CONFLICT DO NOTHING
 `
 
-func (q *Queries) MarkRead(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, markRead, id)
+type MarkReadParams struct {
+	UserID string
+	ID     string
+}
+
+func (q *Queries) MarkRead(ctx context.Context, arg MarkReadParams) error {
+	_, err := q.db.Exec(ctx, markRead, arg.UserID, arg.ID)
 	return err
 }
 
 const markTicketRead = `-- name: MarkTicketRead :exec
-UPDATE notifications SET read_at = now() WHERE ticket_id = $1::text::uuid AND read_at IS NULL
+INSERT INTO notification_reads (notification_id, user_id)
+SELECT n.id, $1::text::uuid FROM notifications n
+WHERE n.ticket_id = $2::text::uuid
+ON CONFLICT DO NOTHING
 `
 
-func (q *Queries) MarkTicketRead(ctx context.Context, ticketID string) error {
-	_, err := q.db.Exec(ctx, markTicketRead, ticketID)
+type MarkTicketReadParams struct {
+	UserID   string
+	TicketID string
+}
+
+func (q *Queries) MarkTicketRead(ctx context.Context, arg MarkTicketReadParams) error {
+	_, err := q.db.Exec(ctx, markTicketRead, arg.UserID, arg.TicketID)
 	return err
 }
 
@@ -188,21 +214,25 @@ const saveSubscription = `-- name: SaveSubscription :execrows
 INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
 SELECT u.id, $1::text, $2::text, $3::text
 FROM users u
-WHERE u.deleted_at IS NULL
-ORDER BY u.created_at, u.id
-LIMIT 1
+WHERE u.id = $4::text::uuid AND u.deleted_at IS NULL
 ON CONFLICT (endpoint) DO UPDATE
-SET p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
+SET user_id = excluded.user_id, p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
 `
 
 type SaveSubscriptionParams struct {
 	Endpoint  string
 	P256dhKey string
 	AuthKey   string
+	UserID    string
 }
 
 func (q *Queries) SaveSubscription(ctx context.Context, arg SaveSubscriptionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, saveSubscription, arg.Endpoint, arg.P256dhKey, arg.AuthKey)
+	result, err := q.db.Exec(ctx, saveSubscription,
+		arg.Endpoint,
+		arg.P256dhKey,
+		arg.AuthKey,
+		arg.UserID,
+	)
 	if err != nil {
 		return 0, err
 	}

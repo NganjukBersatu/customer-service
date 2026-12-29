@@ -10,6 +10,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket/ticketdb"
 )
 
@@ -32,6 +33,7 @@ type Reply struct {
 	Body       string    `json:"body"`
 	CreatedAt  time.Time `json:"created_at"`
 	IsFollowUp bool      `json:"is_follow_up"`
+	CSName     string    `json:"cs_name"`
 }
 
 type Attachment struct {
@@ -170,6 +172,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		for _, r := range replies {
 			out.Body.Replies = append(out.Body.Replies, Reply{
 				ID: r.ID, Author: r.Author, Body: r.Body, CreatedAt: r.CreatedAt, IsFollowUp: r.IsFollowUp,
+				CSName: r.CsName,
 			})
 		}
 		out.Body.Attachments = make([]Attachment, 0, len(files))
@@ -199,7 +202,11 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 	})
 
 	huma.Patch(api, "/v1/tickets/{id}", func(ctx context.Context, in *followUpInput) (*struct{}, error) {
-		err := s.followUp(ctx, ticketdb.UpdateTicketParams{
+		user, ok := auth.UserFromContext(ctx)
+		if !ok {
+			return nil, huma.Error401Unauthorized("login required")
+		}
+		err := s.followUp(ctx, user.ID, ticketdb.UpdateTicketParams{
 			ID: in.ID, Status: in.Body.Status, Reply: in.Body.Reply, Version: in.Body.Version, Priority: in.Body.Priority,
 		}, in.Body.Announce)
 		if err != nil {

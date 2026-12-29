@@ -27,18 +27,17 @@ const createReply = `-- name: CreateReply :execrows
 INSERT INTO replies (ticket_id, user_id, body)
 SELECT $1::text::uuid, u.id, $2::text
 FROM users u
-WHERE u.deleted_at IS NULL
-ORDER BY u.created_at, u.id
-LIMIT 1
+WHERE u.id = $3::text::uuid AND u.deleted_at IS NULL
 `
 
 type CreateReplyParams struct {
 	TicketID string
 	Body     string
+	UserID   string
 }
 
 func (q *Queries) CreateReply(ctx context.Context, arg CreateReplyParams) (int64, error) {
-	result, err := q.db.Exec(ctx, createReply, arg.TicketID, arg.Body)
+	result, err := q.db.Exec(ctx, createReply, arg.TicketID, arg.Body, arg.UserID)
 	if err != nil {
 		return 0, err
 	}
@@ -180,7 +179,8 @@ func (q *Queries) ListProductNames(ctx context.Context) ([]string, error) {
 }
 
 const listReplies = `-- name: ListReplies :many
-SELECT id::text AS id, author, body, created_at, is_follow_up
+SELECT id::text AS id, author, body, created_at, is_follow_up,
+       COALESCE((SELECT u.username FROM users u WHERE u.id = replies.user_id), '')::text AS cs_name
 FROM replies
 WHERE ticket_id = $1::text::uuid AND deleted_at IS NULL
 ORDER BY created_at, id
@@ -192,6 +192,7 @@ type ListRepliesRow struct {
 	Body       string
 	CreatedAt  time.Time
 	IsFollowUp bool
+	CsName     string
 }
 
 func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepliesRow, error) {
@@ -209,6 +210,7 @@ func (q *Queries) ListReplies(ctx context.Context, ticketID string) ([]ListRepli
 			&i.Body,
 			&i.CreatedAt,
 			&i.IsFollowUp,
+			&i.CsName,
 		); err != nil {
 			return nil, err
 		}

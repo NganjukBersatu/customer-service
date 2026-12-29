@@ -143,8 +143,7 @@ onMounted(load)
         <p v-if="r.newRound && round > 1"><strong>Aduan ke-{{ r.round }}</strong></p>
         <div class="reply">
           <span class="muted">
-            {{ r.author === 'cs' ? 'Anda' : r.is_follow_up ? 'Balasan klien' : 'Klien (belum selesai)' }},
-            {{ formatDateTime(r.created_at) }}
+            {{ r.author === 'cs' ? r.cs_name || 'CS' : r.is_follow_up ? 'Balasan klien' : 'Klien (belum selesai)' }},            {{ formatDateTime(r.created_at) }}
           </span>
           <p>{{ r.body }}</p>
           <ul v-if="imagesOf(r.id).length" class="gallery">
