@@ -9,16 +9,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket/ticketdb"
 )
-
-// uploadDir harus sama dengan folder yang dipakai paket help saat menyimpan gambar (UPLOAD_DIR di .env).
-func uploadDir() string {
-	if dir := os.Getenv("UPLOAD_DIR"); dir != "" {
-		return dir
-	}
-	return "uploads"
-}
 
 func (s *Service) attachments(ctx context.Context, ticketID string) ([]ticketdb.ListAttachmentsRow, error) {
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
@@ -46,7 +39,7 @@ func (s *Service) attachmentFile(ctx context.Context, ticketID, attachmentID str
 		return nil, "", fmt.Errorf("get attachment: %w", err)
 	}
 
-	data, err := os.ReadFile(filepath.Join(uploadDir(), filepath.Base(row.StorageKey)))
+	data, err := os.ReadFile(filepath.Join(shared.UploadDir(), filepath.Base(row.StorageKey)))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, "", errNotFound
 	}

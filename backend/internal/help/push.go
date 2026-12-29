@@ -9,14 +9,14 @@ import (
 	"net/url"
 	"time"
 
-	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/NganjukBersatu/customer-service/backend/internal/pushurl"
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 )
 
-type PushKeys struct{ Public, Private, Subject string }
+type PushKeys = shared.PushKeys
 
 type pushRow struct {
 	ProductID, Code, Name, TicketID, TicketNumber, Kind, ReporterID string
@@ -163,11 +163,6 @@ func (s *Store) pushClients(ctx context.Context, keys PushKeys, logger *slog.Log
 		return err
 	}
 
-	client := &http.Client{
-		Timeout: 10 * time.Second,
-		// Jangan ikuti pengalihan ke alamat lain.
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
 	subsByOwner := map[string][]pushSub{}
 
 	for _, n := range rows {
@@ -193,31 +188,19 @@ func (s *Store) pushClients(ctx context.Context, keys PushKeys, logger *slog.Log
 			if !pushurl.Allowed(sub.Endpoint) {
 				continue
 			}
-			res, err := webpush.SendNotificationWithContext(ctx, message,
-				&webpush.Subscription{
-					Endpoint: sub.Endpoint,
-					Keys:     webpush.Keys{P256dh: sub.P256dh, Auth: sub.Auth},
-				},
-				&webpush.Options{
-					HTTPClient:      client,
-					Subscriber:      keys.Subject,
-					VAPIDPublicKey:  keys.Public,
-					VAPIDPrivateKey: keys.Private,
-					TTL:             3600,
-				})
+			status, err := shared.SendPush(ctx, keys, sub.Endpoint, sub.P256dh, sub.Auth, message)
 			if err != nil {
 				logger.Error("send client push failed", "error", err)
 				continue
 			}
-			res.Body.Close()
 
 			switch {
-			case res.StatusCode == http.StatusGone || res.StatusCode == http.StatusNotFound:
+			case status == http.StatusGone || status == http.StatusNotFound:
 				if err := s.deletePushSub(ctx, n.ProductID, sub.Endpoint); err != nil {
 					logger.Error("delete client subscription failed", "error", err)
 				}
-			case res.StatusCode >= 300:
-				logger.Error("client push rejected", "status", res.StatusCode)
+			case status >= 300:
+				logger.Error("client push rejected", "status", status)
 			}
 		}
 	}

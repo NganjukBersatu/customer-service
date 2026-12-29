@@ -7,14 +7,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 )
 
 const (
 	maxInitialImages  = 5
 	maxImagesPerReply = 2
 	maxImagesTotal    = 10
-	// Aduan yang sudah diperbaiki ditutup otomatis setelah 3 hari kalender biasa.
-	autoCloseAfter = 72 * time.Hour
 )
 
 var (
@@ -80,7 +80,7 @@ func scanTicket(row pgx.Row) (HelpTicket, error) {
 		return HelpTicket{}, err
 	}
 	if t.Status == "resolved" && t.FixedAt != nil {
-		at := t.FixedAt.Add(autoCloseAfter)
+		at := t.FixedAt.Add(shared.AutoCloseAfter)
 		t.AutoCloseAt = &at
 	}
 	return t, nil

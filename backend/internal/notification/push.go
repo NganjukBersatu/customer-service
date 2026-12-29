@@ -7,16 +7,14 @@ import (
 	"net/http"
 	"time"
 
-	webpush "github.com/SherClockHolmes/webpush-go"
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/NganjukBersatu/customer-service/backend/internal/notification/notificationdb"
 	"github.com/NganjukBersatu/customer-service/backend/internal/pushurl"
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 )
 
-type PushKeys struct {
-	Public, Private, Subject string
-}
+type PushKeys = shared.PushKeys
 
 type vapidKeyOutput struct {
 	Body struct {
@@ -101,7 +99,6 @@ func (s *Service) pushNew(ctx context.Context, keys PushKeys, logger *slog.Logge
 	}
 
 	labels := map[string]string{"urgent": "Tinggi", "medium": "Sedang", "low": "Rendah"}
-	client := &http.Client{Timeout: 10 * time.Second}
 
 	for _, n := range rows {
 		title, ok := pushTitles[n.Kind]
@@ -121,31 +118,19 @@ func (s *Service) pushNew(ctx context.Context, keys PushKeys, logger *slog.Logge
 			if !pushurl.Allowed(sub.Endpoint) {
 				continue
 			}
-			res, err := webpush.SendNotificationWithContext(ctx, message,
-				&webpush.Subscription{
-					Endpoint: sub.Endpoint,
-					Keys:     webpush.Keys{P256dh: sub.P256dhKey, Auth: sub.AuthKey},
-				},
-				&webpush.Options{
-					HTTPClient:      client,
-					Subscriber:      keys.Subject,
-					VAPIDPublicKey:  keys.Public,
-					VAPIDPrivateKey: keys.Private,
-					TTL:             3600,
-				})
+			status, err := shared.SendPush(ctx, keys, sub.Endpoint, sub.P256dhKey, sub.AuthKey, message)
 			if err != nil {
 				logger.Error("send push failed", "error", err)
 				continue
 			}
-			res.Body.Close()
 
 			switch {
-			case res.StatusCode == http.StatusGone || res.StatusCode == http.StatusNotFound:
+			case status == http.StatusGone || status == http.StatusNotFound:
 				if err := s.q.DeleteSubscription(ctx, sub.Endpoint); err != nil {
 					logger.Error("delete subscription failed", "error", err)
 				}
-			case res.StatusCode >= 300:
-				logger.Error("push rejected", "status", res.StatusCode)
+			case status >= 300:
+				logger.Error("push rejected", "status", status)
 			}
 		}
 	}

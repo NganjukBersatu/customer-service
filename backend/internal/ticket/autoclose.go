@@ -8,10 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/NganjukBersatu/customer-service/backend/internal/shared"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket/ticketdb"
 )
-
-const autoCloseAfter = 72 * time.Hour
 
 // RunAutoClose menutup aduan yang sudah Selesai selama 3 hari.
 func (s *Service) RunAutoClose(ctx context.Context, logger *slog.Logger) {
@@ -39,7 +38,7 @@ func (s *Service) closeDue(ctx context.Context) (time.Duration, error) {
 	}
 	seconds, err := q.SecondsToNextClose(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return autoCloseAfter, nil
+		return shared.AutoCloseAfter, nil
 	}
 	if err != nil {
 		return 0, err
