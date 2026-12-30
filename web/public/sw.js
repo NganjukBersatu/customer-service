@@ -26,5 +26,22 @@ async function showPush(data) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(self.clients.openWindow(event.notification.data.url))
+  event.waitUntil(openFromPush(event.notification.data.url))
 })
+
+// Login CS hanya ada di tab yang sudah login, jadi tab itu dipakai lagi.
+async function openFromPush(url) {
+  const target = new URL(url, self.location.origin)
+  if (target.pathname.startsWith('/cs/')) {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const tab = tabs.find((t) => {
+      const path = new URL(t.url).pathname
+      return path.startsWith('/cs') && !path.includes('login')
+    })
+    if (tab) {
+      tab.postMessage({ type: 'buka', path: target.pathname + target.search })
+      return tab.focus()
+    }
+  }
+  return self.clients.openWindow(target.href)
+}

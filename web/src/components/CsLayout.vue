@@ -105,6 +105,17 @@ const groups = [
     ],
   },
 ]
+
+// Notifikasi diklik: buka aduannya di tab ini.
+import { onBeforeUnmount as lepasBuka } from 'vue'
+import { useRouter as pakaiRouter } from 'vue-router'
+
+const routerBuka = pakaiRouter()
+function bukaDariNotifikasi(e: MessageEvent) {
+  if (e.data?.type === 'buka') void routerBuka.push(e.data.path)
+}
+navigator.serviceWorker?.addEventListener('message', bukaDariNotifikasi)
+lepasBuka(() => navigator.serviceWorker?.removeEventListener('message', bukaDariNotifikasi))
 </script>
 
 <template>
