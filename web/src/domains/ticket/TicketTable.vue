@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../../components/AppIcon.vue'
 import AduanBadge from '../../components/AduanBadge.vue'
 import { formatDate } from '../../foundation/format-date'
-import { PRIORITY_META, type Ticket } from './ticket-api'
+import { fetchGroupMarks, PRIORITY_META, type Ticket } from './ticket-api'
 import { TICKET_TEXT as text } from './ticket-text'
 
 const props = defineProps<{ tickets: Ticket[]; selectable?: boolean }>()
@@ -18,6 +18,20 @@ function selectAll(e: Event) {
 }
 const showFlag = computed(() =>
   props.tickets.some((t) => t.status !== 'closed' && t.status !== 'rejected'),
+)
+
+// id aduan -> jumlah anggota kelompoknya
+const groups = ref<Record<string, number>>({})
+watch(
+  () => props.tickets,
+  async () => {
+    try {
+      groups.value = Object.fromEntries((await fetchGroupMarks()).map((g) => [g.ticket_id, g.size]))
+    } catch {
+      // penanda kelompok gagal dimuat: daftar tetap tampil
+    }
+  },
+  { immediate: true },
 )
 
 // Hanya dipakai di tampilan mobile: id aduan yang rinciannya sedang dibuka.
@@ -84,6 +98,7 @@ function ago(t: Ticket) {
           <td :data-label="text.number" class="number">{{ t.ticket_number }}</td>
           <td :data-label="text.subject" class="col-subject">
             <RouterLink :to="`/cs/aduan/${t.id}`">{{ t.title }}</RouterLink>
+            <span v-if="groups[t.id]" class="flag group">Kelompok · {{ groups[t.id] }}</span>
           </td>
           <td v-if="showFlag" :data-label="text.flag" class="col-flag">
             <span v-if="t.flag" class="flag">{{ t.flag === 'new' ? text.flagNew : text.flagClient }}</span>
@@ -146,6 +161,10 @@ th {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.group {
+  margin-left: 8px;
 }
 
 .number {

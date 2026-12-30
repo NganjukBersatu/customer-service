@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/NganjukBersatu/customer-service/backend/internal/auth"
 	"github.com/NganjukBersatu/customer-service/backend/internal/ticket/ticketdb"
@@ -39,6 +40,8 @@ WHERE id::text = ANY($1::text[])
 RETURNING id::text`
 
 func registerBulk(api huma.API, s *Service, logger *slog.Logger) {
+	registerGroup(api, s, logger)
+
 	huma.Post(api, "/v1/tickets:bulkStatus", func(ctx context.Context, in *bulkStatusInput) (*bulkStatusOutput, error) {
 		user, ok := auth.UserFromContext(ctx)
 		if !ok {
@@ -69,6 +72,19 @@ func (s *Service) bulkStatus(ctx context.Context, userID string, ids []string, s
 		return 0, fmt.Errorf("begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
+	// Anggota kelompok dari aduan terpilih ikut diubah.
+	extra, err := tx.Query(ctx, `
+SELECT id::text FROM tickets
+WHERE id::text = ANY($1::text[]) OR group_id IN (
+  SELECT group_id FROM tickets WHERE id::text = ANY($1::text[]) AND group_id IS NOT NULL)`, ids)
+	if err != nil {
+		return 0, fmt.Errorf("expand group: %w", err)
+	}
+	ids, err = pgx.CollectRows(extra, pgx.RowTo[string])
+	if err != nil {
+		return 0, fmt.Errorf("expand group: %w", err)
+	}
 
 	rows, err := tx.Query(ctx, bulkUpdate, ids, status)
 	if err != nil {

@@ -91,3 +91,26 @@ export async function bulkStatus(
   })
   return response.json()
 }
+
+export async function groupTickets(ids: string[]): Promise<void> {
+  const response = await authFetch('/v1/tickets:group', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  })
+  if (!response.ok) throw new Error((await response.json()).detail ?? 'Gagal mengelompokkan.')
+}
+
+export async function ungroupTicket(id: string): Promise<void> {
+  await request(`/v1/tickets/${id}/ungroup`, { method: 'POST' })
+}
+
+export async function fetchGroupMembers(
+  id: string,
+): Promise<{ id: string; ticket_number: string; title: string; reporter_name: string }[]> {
+  return (await (await request(`/v1/tickets/${id}/group`)).json()).items
+}
+
+export async function fetchGroupMarks(): Promise<{ ticket_id: string; size: number }[]> {
+  return (await (await request('/v1/ticket-groups')).json()).items
+}

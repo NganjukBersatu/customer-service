@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import FilterSelect from './FilterSelect.vue'
-import { bulkStatus } from './ticket-api'
+import { bulkStatus, groupTickets } from './ticket-api'
 
 const props = defineProps<{ ids: string[] }>()
 const emit = defineEmits<{ done: [] }>()
@@ -23,13 +23,29 @@ async function apply() {
   try {
     const total = props.ids.length
     const { updated } = await bulkStatus(props.ids, status.value as 'in_progress' | 'resolved', reply.value.trim())
-    const skipped = total - updated
+    const skipped = Math.max(0, total - updated)
     message.value = `${updated} aduan diubah.` + (skipped ? ` ${skipped} dilewati.` : '')
     failed.value = false
     reply.value = ''
     emit('done')
   } catch {
     message.value = 'Gagal mengubah status. Coba lagi.'
+    failed.value = true
+  } finally {
+    saving.value = false
+  }
+}
+
+async function group() {
+  saving.value = true
+  message.value = ''
+  try {
+    await groupTickets(props.ids)
+    message.value = `${props.ids.length} aduan dikelompokkan.`
+    failed.value = false
+    emit('done')
+  } catch (error) {
+    message.value = error instanceof Error ? error.message : 'Gagal mengelompokkan.'
     failed.value = true
   } finally {
     saving.value = false
@@ -51,6 +67,7 @@ async function apply() {
     <button class="apply" type="button" :disabled="saving || incomplete" @click="apply">
       {{ saving ? 'Menyimpan...' : 'Terapkan' }}
     </button>
+    <button class="btn" type="button" :disabled="saving || ids.length < 2" @click="group">Kelompokkan</button>
   </div>
   <p v-if="message" :class="{ rejected: failed }" role="status">{{ message }}</p>
 </template>
