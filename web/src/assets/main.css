@@ -109,6 +109,10 @@ a {
 .waiting {
   color: var(--warning);
 }
+.reopened {
+  color: #c2410c;
+}
+
 .in-progress {
   color: var(--action);
 }

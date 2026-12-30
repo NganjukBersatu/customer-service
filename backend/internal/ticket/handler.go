@@ -92,7 +92,7 @@ type detailOutput struct {
 type followUpInput struct {
 	ID   string `path:"id" format:"uuid"`
 	Body struct {
-		Status   string    `json:"status" enum:"waiting,in_progress,resolved,rejected"`
+		Status   string    `json:"status" enum:"waiting,in_progress,reopened,resolved,rejected"`
 		Priority string    `json:"priority" enum:"urgent,medium,low"`
 		Version  string    `json:"version" minLength:"1"`
 		Reply    string    `json:"reply" maxLength:"5000"`

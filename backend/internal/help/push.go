@@ -28,7 +28,7 @@ const savePush = `
 INSERT INTO client_push_subscriptions (product_id, endpoint, p256dh_key, auth_key, reporter_id)
 SELECT p.id, $2::text, $3::text, $4::text, $5::text
 FROM products p
-WHERE p.code = $1 AND p.is_active AND p.deleted_at IS NULL
+WHERE p.code = $1 AND p.deleted_at IS NULL
 ON CONFLICT (product_id, endpoint) DO UPDATE
 SET reporter_id = excluded.reporter_id, p256dh_key = excluded.p256dh_key, auth_key = excluded.auth_key, updated_at = now()
 RETURNING id::text`

@@ -63,6 +63,12 @@ const router = createRouter({
           meta: { title: 'Pengumuman' },
           component: () => import('../pages/PengumumanPage.vue'),
         },
+        {
+          path: 'pengumuman/setelan',
+          name: 'cs-setelan-pengumuman',
+          meta: { title: 'Setelan pengumuman' },
+          component: () => import('../pages/SetelanPengumumanPage.vue'),
+        },
       ],
     },
     {

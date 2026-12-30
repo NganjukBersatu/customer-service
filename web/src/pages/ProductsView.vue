@@ -47,6 +47,13 @@ function closeDetail() {
   router.push({ query: { ...route.query, produk: undefined } })
 }
 
+// Belum dipakai sampai aduan pertama masuk, setelah itu Aktif.
+function connection(p: Product) {
+  if (!p.active) return { css: 'rejected', icon: 'unlink', text: 'Diputus' }
+  if (p.ticket_total > 0) return { css: 'resolved', icon: 'circle-check', text: 'Aktif' }
+  return { css: 'waiting', icon: 'link', text: 'Belum dipakai' }
+}
+
 let noticeTimer: number | undefined
 function say(text: string, bad = false) {
   notice.value = text
@@ -120,7 +127,7 @@ async function setActive(p: Product, active: boolean) {
   busyId.value = p.id
   try {
     await updateProduct(p.id, { active })
-    say(active ? `${p.name} tersambung kembali.` : `Sambungan ${p.name} diputus.`)
+    say(active ? `${p.name} disambungkan kembali.` : `Sambungan ${p.name} diputus.`)
     await refresh()
   } catch (e) {
     say(errorMessage(e), true)
@@ -195,9 +202,9 @@ onMounted(load)
           <span class="avatar" aria-hidden="true">{{ selected.name.charAt(0).toUpperCase() }}</span>
           <div>
             <h1>{{ selected.name }}</h1>
-            <span class="st" :class="selected.active ? 'resolved' : 'waiting'">
-              <AppIcon :name="selected.active ? 'circle-check' : 'unlink'" />
-              {{ selected.active ? 'Terhubung' : 'Terputus' }}
+            <span class="st" :class="connection(selected).css">
+              <AppIcon :name="connection(selected).icon" />
+              {{ connection(selected).text }}
             </span>
           </div>
         </div>
@@ -212,7 +219,7 @@ onMounted(load)
             <AppIcon name="pencil" />Ubah nama
           </button>
           <button
-            v-if="selected.active"
+            v-if="selected.active && selected.ticket_total > 0"
             class="btn"
             type="button"
             :disabled="busyId === selected.id"
@@ -221,7 +228,7 @@ onMounted(load)
             <AppIcon name="unlink" />Putuskan
           </button>
           <button
-            v-else
+            v-else-if="!selected.active"
             class="btn primary"
             type="button"
             :disabled="busyId === selected.id"
@@ -307,9 +314,9 @@ onMounted(load)
           <span class="avatar" aria-hidden="true">{{ p.name.charAt(0).toUpperCase() }}</span>
           <div>
             <h2>{{ p.name }}</h2>
-            <span class="st" :class="p.active ? 'resolved' : 'waiting'">
-              <AppIcon :name="p.active ? 'circle-check' : 'unlink'" />
-              {{ p.active ? 'Terhubung' : 'Terputus' }}
+            <span class="st" :class="connection(p).css">
+              <AppIcon :name="connection(p).icon" />
+              {{ connection(p).text }}
             </span>
           </div>
         </div>

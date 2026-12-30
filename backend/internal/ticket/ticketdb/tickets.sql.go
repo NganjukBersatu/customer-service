@@ -248,6 +248,7 @@ ranked AS (
 keyed AS (
   SELECT ranked.id, ranked.ticket_number, ranked.title, ranked.product_name, ranked.priority, ranked.priority_rank, ranked.status, ranked.created_at, ranked.closed_at, ranked.last_author, ranked.activity_at, ranked.needs_reply,
          (CASE WHEN status IN ('closed', 'rejected') THEN 0
+               WHEN status = 'reopened' THEN 0
                WHEN needs_reply THEN 1
                WHEN status = 'resolved' THEN 3
                ELSE 2 END)::int AS sort_group,
@@ -381,6 +382,7 @@ UPDATE tickets SET
   closed_at = CASE WHEN $1::text = 'rejected' THEN now() END,
   updated_at = now()
 WHERE id = $4::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+  AND ($1::text <> 'reopened' OR status = 'reopened')
   AND updated_at::text = $5::text
 `
 

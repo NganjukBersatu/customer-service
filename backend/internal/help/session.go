@@ -93,7 +93,7 @@ func (s *Store) productSecret(ctx context.Context, code string) ([]byte, error) 
 	var sealed []byte
 	err := s.db.QueryRow(ctx,
 		`SELECT client_secret FROM products
-		 WHERE code = $1 AND is_active AND deleted_at IS NULL`, code,
+		 WHERE code = $1 AND deleted_at IS NULL`, code,
 	).Scan(&sealed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errProductNotFound

@@ -52,10 +52,17 @@ watch([status, reply, announce], () => {
   error.value = ''
 })
 
-const statusOptions = STATUS_ORDER.filter((s) => s !== 'closed').map((s) => ({
-  value: s,
-  label: STATUS_META[s].label,
-}))
+const statusOptions = computed(() =>
+  STATUS_ORDER.filter((s) => s !== 'reopened' || savedStatus.value === 'reopened').map((s) => ({
+    value: s,
+    label: STATUS_META[s].label,
+  })),
+)
+
+function processAgain() {
+  status.value = 'in_progress'
+  save()
+}
 
 async function save() {
   if (saving.value || !dirty.value) return
@@ -107,9 +114,15 @@ async function save() {
 
 <template>
   <h2>Tindak lanjut</h2>
+  <div v-if="savedStatus === 'reopened'" class="reopened-box" role="alert">
+    <span>Klien menyatakan masalah belum selesai. Baca alasannya di atas, lalu pilih tindakan.</span>
+    <button class="btn primary" type="button" :disabled="saving" @click="processAgain">
+      Proses lagi
+    </button>
+  </div>
   <FilterSelect v-model="status" class="field-gap" label="Status" :options="statusOptions" />
     <FilterSelect
-    v-if="status === 'waiting' || status === 'in_progress'"
+    v-if="status === 'waiting' || status === 'in_progress' || status === 'reopened'"
     v-model="priority"
     class="field-gap"
     label="Prioritas"
@@ -153,6 +166,7 @@ async function save() {
 
 <style scoped>
 h2 { margin: 24px 0 12px; font-size: 16px; }
+.reopened-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border: 2px solid #c2410c; border-radius: 8px; }
 .field-gap { margin-bottom: 16px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 label { display: grid; gap: 4px; font-weight: 600; }

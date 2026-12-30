@@ -28,6 +28,7 @@ ranked AS (
 keyed AS (
   SELECT ranked.*,
          (CASE WHEN status IN ('closed', 'rejected') THEN 0
+               WHEN status = 'reopened' THEN 0
                WHEN needs_reply THEN 1
                WHEN status = 'resolved' THEN 3
                ELSE 2 END)::int AS sort_group,
@@ -105,7 +106,8 @@ UPDATE tickets SET
   resolved_at = CASE WHEN sqlc.arg(status)::text = 'resolved' THEN COALESCE(resolved_at, now()) END,
   closed_at = CASE WHEN sqlc.arg(status)::text = 'rejected' THEN now() END,
   updated_at = now()
-WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed' AND deleted_at IS NULL
+WHERE id = sqlc.arg(id)::text::uuid AND status <> 'closed'
+  AND (sqlc.arg(status)::text <> 'reopened' OR status = 'reopened') AND deleted_at IS NULL
   AND updated_at::text = sqlc.arg(version)::text;
 
 -- name: CreateReply :execrows

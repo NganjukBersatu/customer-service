@@ -44,7 +44,9 @@ const steps = computed(() => {
         ]
       : [
           { key: 'waiting', label: 'Menunggu' },
-          { key: 'in_progress', label: 'Diproses' },
+          s === 'reopened'
+            ? { key: 'reopened', label: 'Dibuka kembali' }
+            : { key: 'in_progress', label: 'Diproses' },
           { key: 'resolved', label: 'Perlu konfirmasi Anda' },
           { key: 'closed', label: 'Ditutup' },
         ]
@@ -217,7 +219,7 @@ watch(() => route.params.id, load, { immediate: true })
       </template>
 
       <ReplyBox
-        v-if="ticket.status === 'waiting' || ticket.status === 'in_progress'"
+        v-if="ticket.status === 'waiting' || ticket.status === 'in_progress' || ticket.status === 'reopened'"
         :key="ticket.id"
         :code="product.code"
         :ticket-id="ticket.id"
