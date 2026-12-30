@@ -78,3 +78,16 @@ export async function saveFollowUp(
     body: JSON.stringify(body),
   })
 }
+
+export async function bulkStatus(
+  ids: string[],
+  status: 'in_progress' | 'resolved',
+  reply: string,
+): Promise<{ updated: number }> {
+  const response = await request('/v1/tickets:bulkStatus', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids, status, reply }),
+  })
+  return response.json()
+}

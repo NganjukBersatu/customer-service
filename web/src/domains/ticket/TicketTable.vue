@@ -7,7 +7,15 @@ import { formatDate } from '../../foundation/format-date'
 import { PRIORITY_META, type Ticket } from './ticket-api'
 import { TICKET_TEXT as text } from './ticket-text'
 
-const props = defineProps<{ tickets: Ticket[] }>()
+const props = defineProps<{ tickets: Ticket[]; selectable?: boolean }>()
+// id aduan yang dicentang untuk diubah sekaligus
+const selected = defineModel<string[]>('selected', { default: () => [] })
+const allSelected = computed(
+  () => props.tickets.length > 0 && props.tickets.every((t) => selected.value.includes(t.id)),
+)
+function selectAll(e: Event) {
+  selected.value = (e.target as HTMLInputElement).checked ? props.tickets.map((t) => t.id) : []
+}
 const showFlag = computed(() =>
   props.tickets.some((t) => t.status !== 'closed' && t.status !== 'rejected'),
 )
@@ -45,10 +53,16 @@ function ago(t: Ticket) {
 </script>
 
 <template>
+  <label v-if="selectable" class="select-all-mobile">
+    <input type="checkbox" :checked="allSelected" @change="selectAll" /> Pilih semua
+  </label>
   <div class="scroll">
     <table>
       <thead>
         <tr>
+          <th v-if="selectable">
+            <input type="checkbox" aria-label="Pilih semua aduan" :checked="allSelected" @change="selectAll" />
+          </th>
           <th>{{ text.number }}</th>
           <th>{{ text.subject }}</th>
           <th v-if="showFlag">{{ text.flag }}</th>
@@ -64,6 +78,9 @@ function ago(t: Ticket) {
           :key="t.id"
           :class="{ open: expanded.has(t.id), urgent: isUrgent(t) }"
         >
+          <td v-if="selectable" data-label="Pilih" class="col-check">
+            <input v-model="selected" type="checkbox" :value="t.id" :aria-label="`Pilih ${t.ticket_number}`" />
+          </td>
           <td :data-label="text.number" class="number">{{ t.ticket_number }}</td>
           <td :data-label="text.subject" class="col-subject">
             <RouterLink :to="`/cs/aduan/${t.id}`">{{ t.title }}</RouterLink>
@@ -136,6 +153,15 @@ th {
   white-space: nowrap;
 }
 
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+}
+
+.select-all-mobile {
+  display: none;
+}
+
 /* Tombol buka-tutup hanya ada di mobile. */
 .toggle {
   display: none;
@@ -178,6 +204,13 @@ th {
 
   thead {
     display: none;
+  }
+
+  .select-all-mobile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
   }
 
   tr {
