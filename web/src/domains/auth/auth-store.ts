@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { clearSession, saveSession } from '../../lib/session'
 import { changePassword, fetchMe, login, logout, updateUsername, type AuthUser } from './auth-api'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const checked = ref(false)
 
-  // Dipanggil sekali saat halaman dibuka: cek apakah cookie sesi masih berlaku.
+  // Dipanggil sekali saat halaman dibuka: cek apakah sesi di tab ini masih berlaku.
   async function restore(): Promise<void> {
     if (checked.value) return
     try {
@@ -19,7 +20,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function signIn(username: string, password: string): Promise<void> {
-    user.value = (await login(username, password)).user
+    const result = await login(username, password)
+    clearSession() // setelan akun sebelumnya tidak ikut terbawa
+    saveSession(result.token, result.expires_at)
+    user.value = result.user
     checked.value = true
   }
 
@@ -37,6 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function clear(): void {
+    clearSession()
     user.value = null
     checked.value = true
   }

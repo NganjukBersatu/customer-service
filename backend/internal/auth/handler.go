@@ -52,17 +52,18 @@ func (i *loginInput) Resolve(ctx huma.Context) []error {
 	return nil
 }
 
+type loginBody struct {
+	User      UserBody  `json:"user"`
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
 type loginOutput struct {
-	SetCookie http.Cookie `header:"Set-Cookie"`
-	Body      sessionBody
+	Body loginBody
 }
 
 type logoutInput struct {
-	Token string `cookie:"cs_session"`
-}
-
-type logoutOutput struct {
-	SetCookie http.Cookie `header:"Set-Cookie"`
+	Authorization string `header:"Authorization"`
 }
 
 type meOutput struct {
@@ -90,18 +91,6 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 
 	limiter := newIPLimiter(6*time.Second, 10)
 
-	cookie := func(value string, maxAge int) http.Cookie {
-		return http.Cookie{
-			Name:     CookieName,
-			Value:    value,
-			Path:     "/",
-			MaxAge:   maxAge,
-			HttpOnly: true,
-			Secure:   opts.CookieSecure,
-			SameSite: http.SameSiteLaxMode,
-		}
-	}
-
 	huma.Post(api, "/v1/auth/login", func(ctx context.Context, in *loginInput) (*loginOutput, error) {
 		if ok, wait := limiter.allow(clientIP(in.remote, in.forwarded, opts.TrustedProxies)); !ok {
 			return nil, tooManyAttempts(wait)
@@ -117,17 +106,19 @@ func Register(api huma.API, s *Service, opts Options, logger *slog.Logger) {
 			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
 
-		out := &loginOutput{SetCookie: cookie(token, int(s.max.Seconds()))}
+		out := &loginOutput{}
 		out.Body.User = UserBody{ID: user.ID, Username: user.Username}
+		out.Body.Token = token
+		out.Body.ExpiresAt = time.Now().Add(s.max)
 		return out, nil
 	})
 
-	huma.Post(api, "/v1/auth/logout", func(ctx context.Context, in *logoutInput) (*logoutOutput, error) {
-		if err := s.logout(ctx, in.Token); err != nil {
+	huma.Post(api, "/v1/auth/logout", func(ctx context.Context, in *logoutInput) (*struct{}, error) {
+		if err := s.logout(ctx, bearer(in.Authorization)); err != nil {
 			logger.Error("logout failed", "error", err)
 			return nil, huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 		}
-		return &logoutOutput{SetCookie: cookie("", -1)}, nil
+		return nil, nil
 	})
 
 	huma.Get(api, "/v1/auth/me", func(ctx context.Context, _ *struct{}) (*meOutput, error) {

@@ -84,6 +84,29 @@ watch(unreadCount, async (now, before) => {
   }
 })
 onMounted(load)
+// Gambar diambil lewat authFetch karena <img> tidak bisa membawa tanda login.
+import { onBeforeUnmount as beforeLeave, ref as imageRef, watch as watchImages } from 'vue'
+import { authFetch } from '../lib/session'
+
+const images = imageRef<Record<string, string>>({})
+watchImages(
+  () => ticket.value?.attachments,
+  async (list) => {
+    const ticketId = ticket.value?.id
+    if (!ticketId) return
+    for (const a of list ?? []) {
+      if (images.value[a.id]) continue
+      try {
+        const res = await authFetch(attachmentUrl(ticketId, a.id))
+        if (res.ok) images.value[a.id] = URL.createObjectURL(await res.blob())
+      } catch {
+        // gambar gagal dimuat: dicoba lagi saat aduan dimuat ulang
+      }
+    }
+  },
+  { immediate: true },
+)
+beforeLeave(() => Object.values(images.value).forEach((url) => URL.revokeObjectURL(url)))
 </script>
 
 <template>
@@ -133,8 +156,8 @@ onMounted(load)
         <h2>Lampiran gambar</h2>
         <ul class="gallery">
           <li v-for="(a, i) in imagesOf()" :key="a.id">
-            <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
-              <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Lampiran gambar ${i + 1}`" />
+            <a :href="images[a.id]" target="_blank" rel="noopener">
+              <img :src="images[a.id]" :alt="`Lampiran gambar ${i + 1}`" />
             </a>
           </li>
         </ul>
@@ -151,8 +174,8 @@ onMounted(load)
           <p>{{ r.body }}</p>
           <ul v-if="imagesOf(r.id).length" class="gallery">
             <li v-for="(a, i) in imagesOf(r.id)" :key="a.id">
-              <a :href="attachmentUrl(ticket.id, a.id)" target="_blank" rel="noopener">
-                <img :src="attachmentUrl(ticket.id, a.id)" :alt="`Foto dari klien ${i + 1}`" />
+              <a :href="images[a.id]" target="_blank" rel="noopener">
+                <img :src="images[a.id]" :alt="`Foto dari klien ${i + 1}`" />
               </a>
             </li>
           </ul>

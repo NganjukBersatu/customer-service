@@ -19,8 +19,8 @@ type updateUsernameInput struct {
 }
 
 type changePasswordInput struct {
-	Token string `cookie:"cs_session"`
-	Body  struct {
+	Authorization string `header:"Authorization"`
+	Body          struct {
 		CurrentPassword string `json:"current_password" minLength:"1" maxLength:"128"`
 		NewPassword     string `json:"new_password" minLength:"8" maxLength:"128"`
 	}
@@ -63,7 +63,7 @@ func registerProfile(api huma.API, s *Service, logger *slog.Logger) {
 			return nil, tooManyAttempts(wait)
 		}
 
-		err := s.changePassword(ctx, user.ID, in.Token, in.Body.CurrentPassword, in.Body.NewPassword)
+		err := s.changePassword(ctx, user.ID, bearer(in.Authorization), in.Body.CurrentPassword, in.Body.NewPassword)
 		switch {
 		case err == nil:
 			return nil, nil

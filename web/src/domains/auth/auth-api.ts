@@ -9,8 +9,13 @@ interface SessionResponse {
   user: AuthUser
 }
 
-export function login(username: string, password: string): Promise<SessionResponse> {
-  return api<SessionResponse>('POST', '/v1/auth/login', { username, password })
+interface LoginResponse extends SessionResponse {
+  token: string
+  expires_at: string
+}
+
+export function login(username: string, password: string): Promise<LoginResponse> {
+  return api<LoginResponse>('POST', '/v1/auth/login', { username, password })
 }
 
 export function fetchMe(): Promise<SessionResponse> {
