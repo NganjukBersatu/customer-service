@@ -11,6 +11,7 @@ const { total, attention, rows, products, state, query, status, product, page, h
 
 const statusOptions = [
   { value: '', label: 'Semua status' },
+  { value: 'reopened', label: 'Dibuka kembali' },
   { value: 'waiting', label: 'Menunggu' },
   { value: 'in_progress', label: 'Diproses' },
   { value: 'resolved', label: 'Selesai' },

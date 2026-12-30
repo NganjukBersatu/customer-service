@@ -29,7 +29,7 @@ function toggle(id: string) {
 function isUrgent(t: Ticket) {
   return (
     PRIORITY_META[t.priority].label === 'Tinggi' &&
-    (t.status === 'waiting' || t.status === 'in_progress')
+    (t.status === 'waiting' || t.status === 'in_progress' || t.status === 'reopened')
   )
 }
 

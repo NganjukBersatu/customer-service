@@ -35,19 +35,21 @@ async function load() {
   const current = ++latest
   state.value = 'loading'
   try {
-    const [counts, waiting, active, list] = await Promise.all([
+    const [counts, reopened, waiting, active, list] = await Promise.all([
       api<Summary>('GET', '/v1/cs/dashboard'),
+      fetchTickets({ status: 'reopened', limit: String(SHOWN_ROWS) }),
       fetchTickets({ status: 'waiting', limit: String(SHOWN_ROWS) }),
       fetchTickets({ status: 'in_progress', limit: String(SHOWN_ROWS) }),
       listProducts(),
     ])
     if (current !== latest) return
     summary.value = counts
-    shownTickets.value = [...waiting.items, ...active.items.filter((t) => t.priority === 'urgent')]
-      .sort(
-        (a, b) => RANK[a.priority] - RANK[b.priority] || a.created_at.localeCompare(b.created_at),
-      )
-      .slice(0, SHOWN_ROWS)
+    const byPriority = (a: Ticket, b: Ticket) =>
+      RANK[a.priority] - RANK[b.priority] || a.created_at.localeCompare(b.created_at)
+    shownTickets.value = [
+      ...reopened.items.sort(byPriority),
+      ...[...waiting.items, ...active.items.filter((t) => t.priority === 'urgent')].sort(byPriority),
+    ].slice(0, SHOWN_ROWS)
     products.value = list
     updatedAt.value = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })
     state.value = 'ok'
@@ -64,9 +66,18 @@ const statTarget = (s: TicketStatus) => ({
   query: { status: s },
 })
 
-const needTotal = computed(() => statCount('waiting') + summary.value.urgent_in_progress)
+const needTotal = computed(() => statCount('reopened') + statCount('waiting') + summary.value.urgent_in_progress)
 
 const banner = computed(() => {
+  const reopened = statCount('reopened')
+  if (reopened > 0) {
+    return {
+      css: STATUS_META.reopened.css,
+      icon: 'circle-alert',
+      text: reopened + ' aduan dibuka kembali oleh klien.',
+      action: { label: 'Lihat aduan', to: '/cs/aduan?status=reopened' },
+    }
+  }
   const waiting = statCount('waiting')
   if (waiting > 0) {
     const high = summary.value.urgent_waiting
@@ -203,7 +214,7 @@ section.card { margin-top: 20px; }
 .banner .btn { margin-left: auto; }
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 16px;
   margin-top: 20px;
 }

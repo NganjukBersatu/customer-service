@@ -260,7 +260,7 @@ func (s *Store) AddAttachment(ctx context.Context, code, id, replyID, key, conte
 const reopenTicket = `
 WITH reopened AS (
 	UPDATE tickets t
-	SET status = 'in_progress', resolved_at = NULL, updated_at = now()
+	SET status = 'reopened', resolved_at = NULL, updated_at = now()
 	FROM products p
 	WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
 	  AND t.status = 'resolved' AND t.deleted_at IS NULL AND t.reporter_id = $4::text
@@ -270,7 +270,7 @@ INSERT INTO replies (ticket_id, author, body)
 SELECT id, 'client', $3::text FROM reopened
 RETURNING ticket_id::text`
 
-// Reopen mengembalikan aduan resolved ke in_progress.
+// Reopen mengubah aduan resolved menjadi reopened, menunggu diproses CS.
 func (s *Store) Reopen(ctx context.Context, code, id, reason string) error {
 	var ticketID string
 	err := s.db.QueryRow(ctx, reopenTicket, id, code, reason, reporterFrom(ctx).ID).Scan(&ticketID)

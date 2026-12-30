@@ -34,7 +34,7 @@ func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
 const selectProducts = `
 SELECT p.id::text, p.code, p.name, p.is_active, p.created_at,
        count(t.id),
-       count(t.id) FILTER (WHERE t.status IN ('waiting', 'in_progress'))
+       count(t.id) FILTER (WHERE t.status IN ('waiting', 'in_progress', 'reopened'))
 FROM products p
 LEFT JOIN tickets t ON t.product_id = p.id AND t.deleted_at IS NULL
 WHERE p.deleted_at IS NULL`

@@ -4,7 +4,7 @@ import type { TicketPriority } from '../ticket/ticket-api'
 import { shrinkImage } from './image-resize'
 
 export type { TicketPriority }
-export type ClientStatus = 'waiting' | 'in_progress' | 'resolved' | 'rejected' | 'closed'
+export type ClientStatus = 'waiting' | 'in_progress' | 'reopened' | 'resolved' | 'rejected' | 'closed'
 
 export interface HelpProduct {
   code: string
@@ -65,6 +65,7 @@ export const STATUS_FILTERS = [
   { value: '', label: 'Semua status' },
   { value: 'waiting', label: 'Menunggu' },
   { value: 'in_progress', label: 'Diproses' },
+  { value: 'reopened', label: 'Dibuka kembali' },
   { value: 'resolved', label: 'Perlu konfirmasi Anda' },
   { value: 'rejected', label: 'Ditolak' },
   { value: 'closed', label: 'Ditutup' },
@@ -76,6 +77,8 @@ export function statusView(t: Pick<HelpTicket, 'status'>) {
       return { label: 'Menunggu', icon: 'clock', css: 'waiting' }
     case 'in_progress':
       return { label: 'Diproses', icon: 'loader', css: 'in-progress' }
+    case 'reopened':
+      return { label: 'Dibuka kembali', icon: 'rotate-cw', css: 'reopened' }
     case 'resolved':
       return { label: 'Perlu konfirmasi Anda', icon: 'circle-check', css: 'waiting' }
     case 'rejected':

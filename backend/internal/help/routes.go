@@ -26,7 +26,7 @@ const (
 var (
 	categories = []string{"Bug", "Tampilan", "Fitur", "Akses", "Lainnya"}
 	priorities = []string{"urgent", "medium", "low"}
-	statuses   = []string{"waiting", "in_progress", "resolved", "rejected", "closed"}
+	statuses   = []string{"waiting", "in_progress", "reopened", "resolved", "rejected", "closed"}
 	idPattern  = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 )
 
