@@ -26,3 +26,25 @@ export function authFetch(url: string, init: RequestInit = {}): Promise<Response
   if (token) headers.set('Authorization', `Bearer ${token}`)
   return fetch(url, { ...init, headers })
 }
+const channel = new BroadcastChannel('cs_sesi')
+
+// Tab yang sudah login meminjamkan loginnya.
+channel.addEventListener('message', (e) => {
+  if (e.data !== 'minta') return
+  const token = getToken()
+  if (token) channel.postMessage({ token, expiresAt: sessionStorage.getItem(EXPIRES) })
+})
+
+// Hanya tab yang dibuka dari notifikasi yang meminta.
+export function borrowSession(): Promise<void> {
+  if (location.hash !== '#notif' || getToken()) return Promise.resolve()
+  return new Promise((resolve) => {
+    channel.addEventListener('message', (e) => {
+      if (!e.data?.token) return
+      saveSession(e.data.token, e.data.expiresAt)
+      resolve()
+    })
+    setTimeout(resolve, 5000)
+    channel.postMessage('minta')
+  })
+}

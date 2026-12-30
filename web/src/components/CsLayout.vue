@@ -112,10 +112,10 @@ import { useRouter as pakaiRouter } from 'vue-router'
 
 const routerBuka = pakaiRouter()
 function bukaDariNotifikasi(e: MessageEvent) {
-  if (e.data?.type === 'buka') void routerBuka.push(e.data.path)
+  if (e.data?.type !== 'buka') return
+  e.ports[0]?.postMessage('ok')
+  void routerBuka.push(e.data.path)
 }
-navigator.serviceWorker?.addEventListener('message', bukaDariNotifikasi)
-lepasBuka(() => navigator.serviceWorker?.removeEventListener('message', bukaDariNotifikasi))
 </script>
 
 <template>

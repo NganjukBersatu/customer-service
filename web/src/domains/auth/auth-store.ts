@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { clearSession, saveSession } from '../../lib/session'
+import { borrowSession, clearSession, saveSession } from '../../lib/session'
 import { changePassword, fetchMe, login, logout, updateUsername, type AuthUser } from './auth-api'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -10,6 +10,7 @@ export const useAuthStore = defineStore('auth', () => {
   // Dipanggil sekali saat halaman dibuka: cek apakah sesi di tab ini masih berlaku.
   async function restore(): Promise<void> {
     if (checked.value) return
+    await borrowSession()
     try {
       user.value = (await fetchMe()).user
     } catch {
