@@ -120,6 +120,8 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 		return huma.Error500InternalServerError("Terjadi kesalahan di server. Coba lagi.")
 	}
 
+	registerBulk(api, s, logger)
+
 	huma.Get(api, "/v1/tickets", func(ctx context.Context, in *listInput) (*listOutput, error) {
 		rows, next, err := s.list(ctx, ticketdb.ListTicketsParams{
 			History: in.History, Status: in.Status, Product: in.Product,

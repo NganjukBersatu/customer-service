@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import TicketTable from '../domains/ticket/TicketTable.vue'
+import BulkStatusBar from '../domains/ticket/BulkStatusBar.vue'
 import { fetchTickets } from '../domains/ticket/ticket-api'
 import { TICKET_TEXT as text } from '../domains/ticket/ticket-text'
 import { useTicketList } from '../domains/ticket/use-ticket-list'
@@ -20,6 +21,25 @@ const productOptions = computed(() => [
   { value: '', label: 'Semua produk' },
   ...products.value.map((name) => ({ value: name, label: name })),
 ])
+
+const selected = ref<string[]>([])
+// aduan yang tidak lagi tampil (ganti halaman atau saringan) ikut lepas centang
+watch(rows, (list) => {
+  selected.value = selected.value.filter((id) => list.some((t) => t.id === id))
+})
+
+// kotak centang baru muncul setelah tombol "Pilih" diklik
+const selecting = ref(false)
+function toggleSelecting() {
+  selecting.value = !selecting.value
+  selected.value = []
+}
+
+function bulkDone() {
+  selecting.value = false
+  selected.value = []
+  load()
+}
 
 // angka di tab: semua aduan yang perlu ditanggapi, tidak terpengaruh saringan
 const attentionCount = ref<number>()
@@ -58,6 +78,9 @@ watch(rows, async () => {
         <button class="tab" :class="{ on: !attention }" type="button" :aria-pressed="!attention" @click="attention = false">
           {{ text.all }}
         </button>
+        <button v-if="rows.length" class="tab select-toggle" type="button" :aria-pressed="selecting" @click="toggleSelecting">
+          {{ selecting ? 'Batal' : 'Pilih aduan' }}
+        </button>
       </div>
 
       <div class="filters">
@@ -72,10 +95,12 @@ watch(rows, async () => {
         <FilterSelect v-model="product" class="select" label="Produk" :options="productOptions" />
       </div>
 
+      <BulkStatusBar :ids="selected" @done="bulkDone" />
+
       <p v-if="!rows.length" role="status">
         {{ attention && !query && !status && !product ? text.noAttention : text.noMatch }}
       </p>
-      <TicketTable v-else :tickets="rows" />
+      <TicketTable v-else v-model:selected="selected" :tickets="rows" :selectable="selecting" />
 
       <div class="pager">
         <span class="muted">
@@ -97,6 +122,7 @@ watch(rows, async () => {
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
   margin-bottom: 16px;
   border-bottom: 1px solid var(--line);
@@ -115,6 +141,11 @@ watch(rows, async () => {
 
 .tab.on {
   border-bottom-color: var(--action);
+  color: var(--action);
+}
+
+.select-toggle {
+  margin-left: auto;
   color: var(--action);
 }
 

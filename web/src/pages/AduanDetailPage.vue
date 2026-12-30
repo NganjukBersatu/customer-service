@@ -13,6 +13,7 @@ import {
   type TicketDetail,
 } from '../domains/ticket/ticket-api'
 import TicketFollowUp from '../domains/ticket/TicketFollowUp.vue'
+import TicketGroup from '../domains/ticket/TicketGroup.vue'
 
 const route = useRoute()
 const ticket = ref<TicketDetail>()
@@ -182,6 +183,7 @@ beforeLeave(() => Object.values(images.value).forEach((url) => URL.revokeObjectU
         </div>
       </template>
 
+      <TicketGroup :key="`${ticket.id}-${ticket.version}`" :ticket-id="ticket.id" />
       <TicketFollowUp v-if="ticket.status !== 'closed'" :ticket="ticket" @saved="load" />
       <div v-if="updated" class="updated" role="status">
         <span>Ada pembaruan pada aduan ini.</span>

@@ -138,6 +138,9 @@ func (s *Service) followUp(ctx context.Context, userID string, p ticketdb.Update
 			return errors.New("create reply: no user in database")
 		}
 	}
+	if err := followGroup(ctx, tx, userID, p.ID, p.Status, p.Reply); err != nil {
+		return err
+	}
 	if announce != nil && p.Status == "resolved" {
 		title := strings.TrimSpace(announce.Title)
 		if title == "" {
