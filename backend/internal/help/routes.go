@@ -299,6 +299,8 @@ func (h *handler) fail(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, errProductNotFound):
 		return huma.Error404NotFound("Tautan Bantuan ini tidak dikenali atau sudah tidak aktif.")
+	case errors.Is(err, errProductInactive):
+		return huma.Error403Forbidden("Produk ini sedang tidak menerima aduan baru.")
 	case errors.Is(err, errTicketNotFound):
 		return huma.Error404NotFound("Aduan tidak ditemukan.")
 	case errors.Is(err, errTicketClosed):

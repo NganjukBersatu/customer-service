@@ -19,6 +19,7 @@ const (
 
 var (
 	errProductNotFound = errors.New("produk tidak ditemukan")
+	errProductInactive = errors.New("produk tidak menerima aduan baru")
 	errTicketNotFound  = errors.New("aduan tidak ditemukan")
 	errTicketNotFixed  = errors.New("aduan belum ditandai diperbaiki")
 	errTicketClosed    = errors.New("aduan sudah ditutup")
@@ -40,6 +41,8 @@ func NewStore(db DB) *Store { return &Store{db: db} }
 type HelpProduct struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+	// false: CS menonaktifkan aduan baru untuk produk ini.
+	Active bool `json:"active"`
 }
 
 type HelpTicket struct {
@@ -90,9 +93,9 @@ func scanTicket(row pgx.Row) (HelpTicket, error) {
 func (s *Store) Product(ctx context.Context, code string) (HelpProduct, error) {
 	var p HelpProduct
 	err := s.db.QueryRow(ctx,
-		`SELECT code, name FROM products
-		 WHERE code = $1 AND is_active AND deleted_at IS NULL`, code,
-	).Scan(&p.Code, &p.Name)
+		`SELECT code, name, is_active FROM products
+		 WHERE code = $1 AND deleted_at IS NULL`, code,
+	).Scan(&p.Code, &p.Name, &p.Active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return HelpProduct{}, errProductNotFound
 	}
@@ -126,6 +129,10 @@ func (s *Store) Create(ctx context.Context, n newTicket) (HelpCreated, error) {
 			n.Key, n.Code, r.ID, n.Category, n.Title, n.Description, n.Priority,
 		).Scan(&c.ID, &c.Number)
 		if errors.Is(err, pgx.ErrNoRows) {
+			var active bool
+			if err := s.db.QueryRow(ctx, `SELECT is_active FROM products WHERE code = $1`, n.Code).Scan(&active); err == nil && !active {
+				return HelpCreated{}, errProductInactive
+			}
 			return HelpCreated{}, errKeyReused
 		}
 	}

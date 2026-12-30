@@ -9,6 +9,7 @@ export type ClientStatus = 'waiting' | 'in_progress' | 'reopened' | 'resolved' |
 export interface HelpProduct {
   code: string
   name: string
+  active: boolean
 }
 
 export interface HelpTicket {

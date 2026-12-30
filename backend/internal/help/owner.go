@@ -50,7 +50,7 @@ func (s *Store) sessionReporter(ctx context.Context, code string, c huma.Context
 		`SELECT cs.reporter_id, COALESCE(cs.reporter_name, '')
 		 FROM client_sessions cs JOIN products p ON p.id = cs.product_id
 		 WHERE cs.token_hash = $1 AND p.code = $2 AND cs.expires_at > now()
-		   AND p.is_active AND p.deleted_at IS NULL`,
+		   AND p.deleted_at IS NULL`,
 		hex.EncodeToString(sum[:]), code,
 	).Scan(&r.ID, &r.Name)
 	return r, err == nil
