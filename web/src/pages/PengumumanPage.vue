@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
@@ -169,14 +170,20 @@ onMounted(() =>
 </script>
 
 <template>
-  <h1>Pengumuman</h1>
-  <p class="muted">Buat pengumuman gangguan atau update yang tampil di halaman status publik. Jika gangguan sudah teratasi, klik Tandai selesai.</p>
+  <div class="head">
+    <div>
+      <h1>Pengumuman</h1>
+      <p class="muted">Buat pengumuman gangguan atau update yang tampil di halaman status publik. Jika gangguan sudah teratasi, klik Tandai selesai.</p>
+    </div>
+    <RouterLink class="btn primary" to="/cs/pengumuman/setelan">
+      <AppIcon name="settings" />Setelan pengumuman
+    </RouterLink>
+  </div>
 
   <form class="card form" @submit.prevent="submit">
     <header>
       <h2>{{ editing ? 'Ubah pengumuman' : 'Buat pengumuman' }}</h2>
       <p class="muted">Tulis singkat dan jelas agar mudah dipahami klien.</p>
-      <RouterLink class="btn" to="/cs/pengumuman/setelan">Setelan pengumuman</RouterLink>
     </header>
 
     <div class="row">
@@ -288,6 +295,7 @@ onMounted(() =>
 </template>
 
 <style scoped>
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .card { margin-top: 20px; padding: 24px; }
 .form header { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .form header h2, .form header p { margin: 0 0 4px; }
