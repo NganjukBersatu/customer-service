@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { authFetch } from '../../lib/session'
 import { onMounted, ref } from 'vue'
 
 const supported = 'serviceWorker' in navigator && 'PushManager' in window
@@ -18,7 +19,7 @@ async function enable() {
     }
     await navigator.serviceWorker.register('/sw.js')
     const registration = await navigator.serviceWorker.ready
-    const keyResponse = await fetch('/v1/push/key')
+    const keyResponse = await authFetch('/v1/push/key')
     if (!keyResponse.ok) throw new Error('key')
     const { public_key } = await keyResponse.json()
     const subscription = await registration.pushManager.subscribe({
@@ -26,7 +27,7 @@ async function enable() {
       applicationServerKey: public_key,
     })
     const { endpoint, keys } = subscription.toJSON()
-    const response = await fetch('/v1/push/subscriptions', {
+    const response = await authFetch('/v1/push/subscriptions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ endpoint, p256dh: keys?.p256dh, auth: keys?.auth }),

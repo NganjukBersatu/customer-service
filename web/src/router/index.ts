@@ -75,7 +75,7 @@ const router = createRouter({
       path: '/bantuan/:code',
       component: () => import('../components/BantuanLayout.vue'),
       children: [
-        { path: '', redirect: (to) => `/bantuan/${String(to.params.code)}/buat` },
+        { path: '', redirect: (to) => `/bantuan/${String(to.params.code)}/daftar` },
         {
           path: 'buat',
           name: 'bantuan-buat',

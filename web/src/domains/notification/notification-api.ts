@@ -1,3 +1,4 @@
+import { authFetch } from '../../lib/session'
 export type NotificationKind = 'new_ticket' | 'reopened' | 'client_reply'
 
 export interface Notification {
@@ -13,7 +14,7 @@ export interface Notification {
 }
 
 async function request(url: string, method = 'GET') {
-  const response = await fetch(url, { method })
+  const response = await authFetch(url, { method })
   if (!response.ok) throw new Error(String(response.status))
   return response
 }

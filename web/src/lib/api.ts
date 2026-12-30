@@ -1,3 +1,5 @@
+import { authFetch } from './session'
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -49,7 +51,7 @@ export async function api<T>(
 
   let res: Response
   try {
-    res = await fetch(path, {
+    res = await authFetch(path, {
       method,
       headers: finalHeaders,
       body: payload,

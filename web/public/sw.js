@@ -26,5 +26,7 @@ async function showPush(data) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(self.clients.openWindow(event.notification.data.url))
+  const target = new URL(event.notification.data.url, self.location.origin)
+  if (target.pathname.startsWith('/cs/')) target.hash = 'notif'
+  event.waitUntil(self.clients.openWindow(target.href))
 })

@@ -6,11 +6,11 @@ import { refreshUnread, unreadCount } from '../domains/notification/unread'
 import AppIcon from './AppIcon.vue'
 import LogoutDialog from '../domains/auth/LogoutDialog.vue'
 
-const STORAGE_KEY = 'cs-sidebar-collapsed'
+const STORAGE_KEY = 'cs_sidebar'
 
 function readSaved() {
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1'
+    return sessionStorage.getItem(STORAGE_KEY) === '1'
   } catch {
     return false
   }
@@ -26,7 +26,7 @@ let ready = false // angka pertama saat halaman dibuka tidak dibunyikan
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
   try {
-    localStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
+    sessionStorage.setItem(STORAGE_KEY, collapsed.value ? '1' : '0')
   } catch {
     // penyimpanan browser tidak tersedia: pilihan tidak diingat
   }
@@ -105,6 +105,17 @@ const groups = [
     ],
   },
 ]
+
+// Notifikasi diklik: buka aduannya di tab ini.
+import { onBeforeUnmount as lepasBuka } from 'vue'
+import { useRouter as pakaiRouter } from 'vue-router'
+
+const routerBuka = pakaiRouter()
+function bukaDariNotifikasi(e: MessageEvent) {
+  if (e.data?.type !== 'buka') return
+  e.ports[0]?.postMessage('ok')
+  void routerBuka.push(e.data.path)
+}
 </script>
 
 <template>

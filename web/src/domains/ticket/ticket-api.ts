@@ -1,3 +1,4 @@
+import { authFetch } from '../../lib/session'
 import { STATUS_META, type TicketStatus } from '../../lib/status'
 
 export type TicketPriority = 'urgent' | 'medium' | 'low'
@@ -38,7 +39,7 @@ export const PRIORITY_META: Record<TicketPriority, { label: string; css: string 
 }
 
 async function request(url: string, init?: RequestInit) {
-  const response = await fetch(url, init)
+  const response = await authFetch(url, init)
   if (!response.ok) throw new Error(String(response.status))
   return response
 }

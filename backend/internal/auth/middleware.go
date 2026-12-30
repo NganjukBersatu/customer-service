@@ -21,13 +21,17 @@ func UserFromContext(ctx context.Context) (User, bool) {
 	return u, ok
 }
 
-func sessionToken(ctx huma.Context) string {
-	r := http.Request{Header: http.Header{"Cookie": {ctx.Header("Cookie")}}}
-	c, err := r.Cookie(CookieName)
-	if err != nil {
+// bearer mengambil token dari header "Authorization: Bearer <token>".
+func bearer(header string) string {
+	token, ok := strings.CutPrefix(header, "Bearer ")
+	if !ok {
 		return ""
 	}
-	return c.Value
+	return token
+}
+
+func sessionToken(ctx huma.Context) string {
+	return bearer(ctx.Header("Authorization"))
 }
 
 // isPublic: entri berakhiran "/" cocok sebagai awalan, entri lain harus sama persis.
