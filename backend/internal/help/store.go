@@ -19,6 +19,7 @@ const (
 
 var (
 	errProductNotFound = errors.New("produk tidak ditemukan")
+	errProductInactive = errors.New("produk tidak menerima aduan baru")
 	errTicketNotFound  = errors.New("aduan tidak ditemukan")
 	errTicketNotFixed  = errors.New("aduan belum ditandai diperbaiki")
 	errTicketClosed    = errors.New("aduan sudah ditutup")
@@ -40,6 +41,8 @@ func NewStore(db DB) *Store { return &Store{db: db} }
 type HelpProduct struct {
 	Code string `json:"code"`
 	Name string `json:"name"`
+	// false: CS menonaktifkan aduan baru untuk produk ini.
+	Active bool `json:"active"`
 }
 
 type HelpTicket struct {
@@ -90,9 +93,9 @@ func scanTicket(row pgx.Row) (HelpTicket, error) {
 func (s *Store) Product(ctx context.Context, code string) (HelpProduct, error) {
 	var p HelpProduct
 	err := s.db.QueryRow(ctx,
-		`SELECT code, name FROM products
-		 WHERE code = $1 AND is_active AND deleted_at IS NULL`, code,
-	).Scan(&p.Code, &p.Name)
+		`SELECT code, name, is_active FROM products
+		 WHERE code = $1 AND deleted_at IS NULL`, code,
+	).Scan(&p.Code, &p.Name, &p.Active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return HelpProduct{}, errProductNotFound
 	}
@@ -126,6 +129,10 @@ func (s *Store) Create(ctx context.Context, n newTicket) (HelpCreated, error) {
 			n.Key, n.Code, r.ID, n.Category, n.Title, n.Description, n.Priority,
 		).Scan(&c.ID, &c.Number)
 		if errors.Is(err, pgx.ErrNoRows) {
+			var active bool
+			if err := s.db.QueryRow(ctx, `SELECT is_active FROM products WHERE code = $1`, n.Code).Scan(&active); err == nil && !active {
+				return HelpCreated{}, errProductInactive
+			}
 			return HelpCreated{}, errKeyReused
 		}
 	}
@@ -260,7 +267,7 @@ func (s *Store) AddAttachment(ctx context.Context, code, id, replyID, key, conte
 const reopenTicket = `
 WITH reopened AS (
 	UPDATE tickets t
-	SET status = 'in_progress', resolved_at = NULL, updated_at = now()
+	SET status = 'reopened', resolved_at = NULL, updated_at = now()
 	FROM products p
 	WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
 	  AND t.status = 'resolved' AND t.deleted_at IS NULL AND t.reporter_id = $4::text
@@ -270,7 +277,7 @@ INSERT INTO replies (ticket_id, author, body)
 SELECT id, 'client', $3::text FROM reopened
 RETURNING ticket_id::text`
 
-// Reopen mengembalikan aduan resolved ke in_progress.
+// Reopen mengubah aduan resolved menjadi reopened, menunggu diproses CS.
 func (s *Store) Reopen(ctx context.Context, code, id, reason string) error {
 	var ticketID string
 	err := s.db.QueryRow(ctx, reopenTicket, id, code, reason, reporterFrom(ctx).ID).Scan(&ticketID)

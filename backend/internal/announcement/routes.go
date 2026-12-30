@@ -30,6 +30,7 @@ type AnnouncementContent struct {
 	Level string `json:"level,omitempty" enum:"partial,down"`
 	Title string `json:"title" minLength:"1" maxLength:"150"`
 	Body  string `json:"body" maxLength:"2000"`
+	LevelLabel string `json:"level_label,omitempty" maxLength:"40"`
 }
 
 type createAnnouncementInput struct {
@@ -37,6 +38,7 @@ type createAnnouncementInput struct {
 		AnnouncementContent
 		ProductID string `json:"product_id,omitempty" format:"uuid"`
 		Type      string `json:"type" enum:"gangguan,update"`
+		TypeLabel string `json:"type_label,omitempty" maxLength:"40"`
 	}
 }
 
@@ -75,6 +77,8 @@ func Register(api huma.API, s *Store, logger *slog.Logger) {
 		return title, nil
 	}
 
+	registerOptions(api, s, logger)
+
 	huma.Get(api, "/v1/public/status/{product}", func(ctx context.Context, in *publicStatusInput) (*publicStatusOutput, error) {
 		p, items, err := s.Public(ctx, in.Product)
 		if err != nil {
@@ -105,11 +109,11 @@ func Register(api huma.API, s *Store, logger *slog.Logger) {
 			return nil, err
 		}
 		if b.Type == "update" {
-			b.Level = ""
+			b.Level, b.LevelLabel = "", ""
 		} else if b.Level == "" {
 			return nil, huma.Error422UnprocessableEntity("Pilih tingkat gangguan.")
 		}
-		if err := s.Create(ctx, b.ProductID, b.Type, optional(b.Level), title, strings.TrimSpace(b.Body)); err != nil {
+		if err := s.Create(ctx, b.ProductID, b.Type, optional(b.Level), title, strings.TrimSpace(b.Body), b.TypeLabel, b.LevelLabel); err != nil {
 			return nil, fail(err)
 		}
 		return nil, nil
@@ -120,7 +124,7 @@ func Register(api huma.API, s *Store, logger *slog.Logger) {
 		if err != nil {
 			return nil, err
 		}
-		if err := s.Update(ctx, in.ID, optional(in.Body.Level), title, strings.TrimSpace(in.Body.Body)); err != nil {
+		if err := s.Update(ctx, in.ID, optional(in.Body.Level), title, strings.TrimSpace(in.Body.Body), in.Body.LevelLabel); err != nil {
 			return nil, fail(err)
 		}
 		return nil, nil

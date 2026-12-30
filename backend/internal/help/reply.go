@@ -18,7 +18,7 @@ WITH target AS (
 	SET updated_at = now()
 	FROM products p
 	WHERE t.id = $1::uuid AND p.id = t.product_id AND p.code = $2
-	  AND t.status IN ('waiting', 'in_progress') AND t.deleted_at IS NULL
+	  AND t.status IN ('waiting', 'in_progress', 'reopened') AND t.deleted_at IS NULL
 	  AND t.reporter_id = $4::text
 	RETURNING t.id
 )

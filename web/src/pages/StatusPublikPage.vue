@@ -38,10 +38,10 @@ const history = computed(() =>
 const health = computed(() => worstHealth(active.value))
 
 function tag(a: Announcement) {
-  if (a.type === 'update') return { kind: 'update', text: 'Update' }
+  if (a.type === 'update') return { kind: 'update', text: a.type_label || 'Update' }
   if (a.resolved_at) return { kind: 'done', text: '✓ Selesai' }
-  if (a.level === 'down') return { kind: 'down', text: '✕ Tidak bisa dipakai' }
-  return { kind: 'partial', text: '! Sebagian terganggu' }
+  if (a.level === 'down') return { kind: 'down', text: a.level_label || '✕ Tidak bisa dipakai' }
+  return { kind: 'partial', text: a.level_label || '! Sebagian terganggu' }
 }
 
 function duration(start: string, end: string) {

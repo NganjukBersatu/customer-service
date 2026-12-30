@@ -247,7 +247,10 @@ async function submit() {
     await nextTick()
     doneHeading.value?.focus()
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) {
+    if (e instanceof ApiError && e.status === 403) {
+      // Diputus saat klien sedang mengisi: tampilkan kotak info. Isian tetap tersimpan.
+      product.value = { ...product.value, active: false }
+    } else if (e instanceof ApiError && e.status === 409) {
       sendError.value = T.alreadySent
       idemKey.value = newKey()
     } else {
@@ -291,6 +294,20 @@ function startOver() {
           {{ T.seeList }}
         </RouterLink>
         <button type="button" class="btn" @click="startOver">{{ T.createAnother }}</button>
+      </div>
+    </section>
+
+    <section v-else-if="!product.active" class="card bn-ok" role="status">
+      <span class="waiting bn-big"><AppIcon name="circle-alert" /></span>
+      <h1>Aduan baru sedang tidak bisa dikirim</h1>
+      <p>
+        Layanan aduan untuk {{ product.name }} sedang dinonaktifkan. Aduan yang sudah Anda kirim
+        tetap bisa dipantau.
+      </p>
+      <div class="bn-btns">
+        <RouterLink class="btn primary" :to="{ name: 'bantuan-daftar', params: { code: product.code } }">
+          Lihat daftar aduan
+        </RouterLink>
       </div>
     </section>
 

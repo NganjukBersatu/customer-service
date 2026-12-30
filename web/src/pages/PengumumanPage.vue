@@ -1,13 +1,17 @@
 <script setup lang="ts">
+import AppIcon from '../components/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import FilterSelect from '../domains/ticket/FilterSelect.vue'
 import {
   createAnnouncement,
   deleteAnnouncement,
   listAnnouncements,
+  listOptions,
   resolveAnnouncement,
   updateAnnouncement,
   type AdminAnnouncement,
+  type AnnouncementOption,
 } from '../domains/status/announcement-api'
 import { formatDateTime } from '../domains/status/status-utils'
 import type { Announcement, Level } from '../domains/status/types'
@@ -18,8 +22,8 @@ const items = ref<AdminAnnouncement[]>([])
 const products = ref<Product[]>([])
 const editing = ref<string | null>(null)
 const productId = ref('')
-const type = ref<string>('gangguan')
-const level = ref<string>('partial')
+const type = ref('')
+const level = ref('')
 const title = ref('')
 const body = ref('')
 const error = ref('')
@@ -30,14 +34,36 @@ const productOptions = computed(() => [
   { value: '', label: 'Semua produk' },
   ...products.value.map((p) => ({ value: String(p.id), label: p.name })),
 ])
-const typeOptions = [
-  { value: 'gangguan', label: 'Gangguan' },
-  { value: 'update', label: 'Update' },
-]
-const levelOptions = [
-  { value: 'partial', label: 'Terganggu sebagian' },
-  { value: 'down', label: 'Mati total' },
-]
+// Semua pilihan dropdown diatur di Setelan pengumuman; nilainya id pilihan.
+const options = ref<AnnouncementOption[]>([])
+const BUILTIN: Record<string, string> = {
+  gangguan: 'Gangguan',
+  update: 'Update',
+  partial: 'Terganggu sebagian',
+  down: 'Mati total',
+}
+const choices = (field: 'type' | 'level') =>
+  options.value.filter((o) => o.field === field).map((o) => ({ value: o.id, label: o.label }))
+const typeOptions = computed(() => choices('type'))
+// label pengumuman yang sedang diubah, tetapi pilihannya sudah dihapus
+const oldLevel = ref<{ base: string; label: string } | null>(null)
+const levelOptions = computed(() => [
+  ...choices('level'),
+  ...(oldLevel.value ? [{ value: 'old', label: oldLevel.value.label }] : []),
+])
+const find = (id: string) =>
+  id === 'old' ? oldLevel.value : options.value.find((o) => o.id === id)
+const kind = computed(() => find(type.value) ?? { base: 'gangguan', label: 'Gangguan' })
+// nama bawaan dikirim kosong supaya halaman publik memakai teks dan ikon bawaannya
+const custom = (o: { base: string; label: string }) => (BUILTIN[o.base] === o.label ? '' : o.label)
+
+function selectDefault() {
+  const byBase = (field: string, base: string) =>
+    options.value.find((o) => o.field === field && o.base === base) ??
+    options.value.find((o) => o.field === field)
+  type.value = byBase('type', 'gangguan')?.id ?? ''
+  level.value = byBase('level', 'partial')?.id ?? ''
+}
 
 const groups = computed(() => ({
   aktif: items.value.filter((a) => a.type === 'gangguan' && !a.resolved_at),
@@ -55,6 +81,8 @@ function reset() {
   editing.value = null
   title.value = ''
   body.value = ''
+  oldLevel.value = null
+  selectDefault()
 }
 
 async function run(action: () => Promise<unknown>) {
@@ -73,7 +101,8 @@ async function run(action: () => Promise<unknown>) {
 const submit = () =>
   run(async () => {
     const content = {
-      level: type.value === 'gangguan' ? (level.value as Level) : undefined,
+      level: kind.value.base === 'gangguan' ? (find(level.value)?.base as Level) : undefined,
+      level_label: kind.value.base === 'gangguan' ? custom(find(level.value)!) : '',
       title: title.value,
       body: body.value,
     }
@@ -81,7 +110,8 @@ const submit = () =>
     else
       await createAnnouncement({
         ...content,
-        type: type.value as Announcement['type'],
+        type: kind.value.base as Announcement['type'],
+        type_label: custom(kind.value),
         product_id: productId.value || undefined,
       })
     reset()
@@ -89,8 +119,12 @@ const submit = () =>
 
 function edit(a: AdminAnnouncement) {
   editing.value = a.id
-  type.value = a.type
-  level.value = a.level ?? 'partial'
+  type.value = options.value.find((o) => o.field === 'type' && o.base === a.type)?.id ?? ''
+  const base = a.level ?? 'partial'
+  const label = a.level_label || BUILTIN[base] || ''
+  const match = options.value.find((o) => o.field === 'level' && o.base === base && o.label === label)
+  oldLevel.value = match ? null : { base, label }
+  level.value = match?.id ?? 'old'
   title.value = a.title
   body.value = a.body
   window.scrollTo(0, 0)
@@ -129,13 +163,22 @@ const stateClass = (a: AdminAnnouncement) => {
 onMounted(() =>
   run(async () => {
     products.value = await listProducts()
+    options.value = await listOptions()
+    selectDefault()
   }),
 )
 </script>
 
 <template>
-  <h1>Pengumuman</h1>
-  <p class="muted">Buat pengumuman gangguan atau update yang tampil di halaman status publik. Jika gangguan sudah teratasi, klik Tandai selesai.</p>
+  <div class="head">
+    <div>
+      <h1>Pengumuman</h1>
+      <p class="muted">Buat pengumuman gangguan atau update yang tampil di halaman status publik. Jika gangguan sudah teratasi, klik Tandai selesai.</p>
+    </div>
+    <RouterLink class="btn primary" to="/cs/pengumuman/setelan">
+      <AppIcon name="settings" />Setelan pengumuman
+    </RouterLink>
+  </div>
 
   <form class="card form" @submit.prevent="submit">
     <header>
@@ -149,7 +192,7 @@ onMounted(() =>
         <FilterSelect v-model="type" class="gap" label="Jenis" :options="typeOptions" />
       </template>
       <FilterSelect
-        v-if="type === 'gangguan'"
+        v-if="kind.base === 'gangguan'"
         v-model="level"
         class="gap"
         label="Tingkat"
@@ -208,8 +251,9 @@ onMounted(() =>
         <div class="info-side">
           <div class="chips">
             <span class="chip" :class="stateClass(a)">{{ state(a) }}</span>
+            <span v-if="a.type_label" class="chip info">{{ a.type_label }}</span>
             <span v-if="a.type === 'gangguan'" class="chip info">
-              {{ a.level === 'down' ? 'Mati total' : 'Terganggu sebagian' }}
+              {{ a.level_label || (a.level === 'down' ? 'Mati total' : 'Terganggu sebagian') }}
             </span>
           </div>
           <h2>{{ a.title }}</h2>
@@ -251,6 +295,7 @@ onMounted(() =>
 </template>
 
 <style scoped>
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .card { margin-top: 20px; padding: 24px; }
 .form header { margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .form header h2, .form header p { margin: 0 0 4px; }

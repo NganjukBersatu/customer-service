@@ -20,6 +20,7 @@ const MAP: Record<string, { label: string; icon?: string; kotak?: boolean }> = {
   rendah: { label: 'Rendah', kotak: true },
   waiting: { label: 'Menunggu', icon: ICON.clock },
   in_progress: { label: 'Diproses', icon: ICON.sync },
+  reopened: { label: 'Dibuka kembali', icon: ICON.alert },
   resolved: { label: 'Selesai', icon: ICON.ok },
   rejected: { label: 'Ditolak', icon: ICON.no },
   closed: { label: 'Ditutup', icon: ICON.ok },
@@ -67,6 +68,7 @@ svg {
 }
 .badge.sedang, .badge.waiting { color: #92400e; background: #fef3c7; }
 .badge.in_progress { color: #1d4ed8; background: #dbeafe; }
+.badge.reopened { color: #fff; background: #c2410c; }
 .badge.resolved { color: #166534; background: #dcfce7; }
 .badge.rejected, .badge.closed { color: #475569; background: #e2e8f0; }
 .badge.rendah { color: #1e293b; background: #cbd5e1; }

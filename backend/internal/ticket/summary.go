@@ -47,7 +47,7 @@ func dashboardSummary(ctx context.Context, db *pgxpool.Pool) (DashboardSummary, 
 	prows, err := db.Query(ctx,
 		`SELECT p.name,
 		        count(*) FILTER (WHERE t.status = 'waiting'),
-		        count(*) FILTER (WHERE t.status = 'in_progress')
+		        count(*) FILTER (WHERE t.status IN ('in_progress', 'reopened'))
 		 FROM tickets t JOIN products p ON p.id = t.product_id
 		 WHERE t.deleted_at IS NULL
 		 GROUP BY p.name`)

@@ -23,8 +23,8 @@ const steps = computed(() => {
   const labels =
     status === 'rejected'
       ? ['Menunggu', 'Diproses', 'Ditolak']
-      : ['Menunggu', 'Diproses', 'Selesai', 'Ditutup']
-  const now = { waiting: 0, in_progress: 1, resolved: 2, rejected: 2, closed: 3 }[status]
+      : ['Menunggu', status === 'reopened' ? 'Dibuka kembali' : 'Diproses', 'Selesai', 'Ditutup']
+  const now = { waiting: 0, in_progress: 1, reopened: 1, resolved: 2, rejected: 2, closed: 3 }[status]
   return labels.map((label, i) => ({
     label,
     current: i === now,
