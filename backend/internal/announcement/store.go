@@ -20,6 +20,8 @@ type Announcement struct {
 	Level      *string    `json:"level"`
 	Title      string     `json:"title"`
 	Body       string     `json:"body"`
+	TypeLabel  string     `json:"type_label"`
+	LevelLabel string     `json:"level_label"`
 	StartedAt  time.Time  `json:"started_at"`
 	ResolvedAt *time.Time `json:"resolved_at"`
 }
@@ -40,7 +42,7 @@ type Store struct{ db *pgxpool.Pool }
 
 func NewStore(db *pgxpool.Pool) *Store { return &Store{db: db} }
 
-const columns = `a.id::text, a.type, a.level, a.title, a.body, a.started_at, a.resolved_at`
+const columns = `a.id::text, a.type, a.level, a.title, a.body, a.started_at, a.resolved_at, a.type_label, a.level_label`
 
 // Public mencari produk lewat kode (seperti di /bantuan) atau namanya: "Iwak Geprek" = iwak-geprek.
 func (s *Store) Public(ctx context.Context, key string) (PublicProduct, []Announcement, error) {
@@ -76,7 +78,7 @@ ORDER BY a.started_at DESC, a.id DESC`, id)
 	items := []Announcement{}
 	for rows.Next() {
 		var a Announcement
-		if err := rows.Scan(&a.ID, &a.Type, &a.Level, &a.Title, &a.Body, &a.StartedAt, &a.ResolvedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Type, &a.Level, &a.Title, &a.Body, &a.StartedAt, &a.ResolvedAt, &a.TypeLabel, &a.LevelLabel); err != nil {
 			return p, nil, err
 		}
 		items = append(items, a)
@@ -97,7 +99,7 @@ ORDER BY a.created_at DESC, a.id DESC LIMIT 100`)
 	items := []AdminAnnouncement{}
 	for rows.Next() {
 		var a AdminAnnouncement
-		if err := rows.Scan(&a.ID, &a.Type, &a.Level, &a.Title, &a.Body, &a.StartedAt, &a.ResolvedAt,
+		if err := rows.Scan(&a.ID, &a.Type, &a.Level, &a.Title, &a.Body, &a.StartedAt, &a.ResolvedAt, &a.TypeLabel, &a.LevelLabel,
 			&a.ProductName, &a.FromTicket, &a.Published); err != nil {
 			return nil, err
 		}
@@ -107,12 +109,12 @@ ORDER BY a.created_at DESC, a.id DESC LIMIT 100`)
 }
 
 // Create langsung menerbitkan. productID kosong berarti semua produk.
-func (s *Store) Create(ctx context.Context, productID, kind string, level *string, title, body string) error {
+func (s *Store) Create(ctx context.Context, productID, kind string, level *string, title, body, typeLabel, levelLabel string) error {
 	tag, err := s.db.Exec(ctx, `
-INSERT INTO announcements (product_id, type, level, title, body, published_at)
-SELECT NULLIF($1, '')::uuid, $2, $3, $4, $5, now()
+INSERT INTO announcements (product_id, type, level, title, body, published_at, type_label, level_label)
+SELECT NULLIF($1, '')::uuid, $2, $3, $4, $5, now(), $6, $7
 WHERE $1 = '' OR EXISTS (SELECT 1 FROM products WHERE id = NULLIF($1, '')::uuid AND deleted_at IS NULL)`,
-		productID, kind, level, title, body)
+		productID, kind, level, title, body, typeLabel, levelLabel)
 	if err == nil && tag.RowsAffected() == 0 {
 		return errProductNotFound
 	}
@@ -120,12 +122,13 @@ WHERE $1 = '' OR EXISTS (SELECT 1 FROM products WHERE id = NULLIF($1, '')::uuid 
 }
 
 // Update mengubah isi; tingkat hanya berlaku untuk gangguan.
-func (s *Store) Update(ctx context.Context, id string, level *string, title, body string) error {
+func (s *Store) Update(ctx context.Context, id string, level *string, title, body, levelLabel string) error {
 	return s.exec(ctx, `
 UPDATE announcements
 SET title = $2, body = $3,
+    level_label = CASE WHEN type = 'gangguan' THEN $5 ELSE '' END,
     level = CASE WHEN type = 'gangguan' THEN COALESCE($4, level) END
-WHERE id = $1::uuid`, id, title, body, level)
+WHERE id = $1::uuid`, id, title, body, level, levelLabel)
 }
 
 func (s *Store) Resolve(ctx context.Context, id string) error {

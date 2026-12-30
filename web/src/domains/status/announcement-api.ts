@@ -9,6 +9,7 @@ export interface AdminAnnouncement extends Announcement {
 
 export interface AnnouncementContent {
   level?: Level
+  level_label?: string
   title: string
   body: string
 }
@@ -20,7 +21,7 @@ export async function listAnnouncements(): Promise<AdminAnnouncement[]> {
 }
 
 export const createAnnouncement = (
-  data: AnnouncementContent & { type: Announcement['type']; product_id?: string },
+  data: AnnouncementContent & { type: Announcement['type']; type_label?: string; product_id?: string },
 ) => api<void>('POST', BASE, data)
 
 export const updateAnnouncement = (id: string, data: AnnouncementContent) =>
@@ -29,3 +30,23 @@ export const updateAnnouncement = (id: string, data: AnnouncementContent) =>
 export const resolveAnnouncement = (id: string) => api<void>('POST', `${BASE}/${id}/resolve`)
 
 export const deleteAnnouncement = (id: string) => api<void>('DELETE', `${BASE}/${id}`)
+
+export interface AnnouncementOption {
+  id: string
+  field: 'type' | 'level'
+  base: 'gangguan' | 'update' | 'partial' | 'down'
+  label: string
+}
+
+const OPTIONS = '/v1/cs/announcement-options'
+
+export async function listOptions(): Promise<AnnouncementOption[]> {
+  return (await api<{ items: AnnouncementOption[] }>('GET', OPTIONS)).items
+}
+
+export const createOption = (data: Omit<AnnouncementOption, 'id'>) => api<void>('POST', OPTIONS, data)
+
+export const renameOption = (id: string, label: string) =>
+  api<void>('PATCH', `${OPTIONS}/${id}`, { label })
+
+export const deleteOption = (id: string) => api<void>('DELETE', `${OPTIONS}/${id}`)
