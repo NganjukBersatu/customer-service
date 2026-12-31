@@ -93,11 +93,11 @@ watch(code, load, { immediate: true })
             <span class="bn-tab-label">{{ T.tabCreate }}</span>
           </RouterLink>
           <RouterLink class="bn-tab" :to="{ name: 'bantuan-daftar', params: { code } }">
-            <span class="bn-tab-ic"><AppIcon name="history" /></span>
+            <span class="bn-tab-ic"><AppIcon name="inbox" /></span>
             <span class="bn-tab-label">{{ T.tabList }}</span>
           </RouterLink>
           <RouterLink class="bn-tab" :to="{ name: 'bantuan-riwayat', params: { code } }">
-            <span class="bn-tab-ic"><AppIcon name="inbox" /></span>
+            <span class="bn-tab-ic"><AppIcon name="history" /></span>
             <span class="bn-tab-label">{{ T.tabHistory }}</span>
           </RouterLink>
           <RouterLink class="bn-tab" :to="{ name: 'bantuan-notifikasi', params: { code } }">
