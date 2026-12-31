@@ -29,6 +29,7 @@ const shutdownTimeout = 10 * time.Second
 var publicRoutes = []string{
 	"/v1/ping",
 	"/v1/help/",
+	"/v1/push/key",
 	"/v1/public/",
 }
 
