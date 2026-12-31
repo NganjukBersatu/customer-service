@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AppIcon from '../../components/AppIcon.vue'
+import FilePreview from '../../components/FilePreview.vue'
 import { errorMessage } from '../../lib/api'
 import { replyTicket, uploadAttachment } from './bantuan-api'
 
@@ -8,6 +10,7 @@ const emit = defineEmits<{ done: [failed: string[]] }>()
 
 const text = ref('')
 const files = ref<File[]>([])
+const picker = ref<HTMLInputElement>()
 const sending = ref(false)
 const error = ref('')
 const slots = computed(() => Math.max(0, Math.min(2, 10 - props.used)))
@@ -52,13 +55,19 @@ async function send() {
     <h2><label for="bn-reply-text">Balas</label></h2>
     <textarea id="bn-reply-text" v-model="text" maxlength="1000" :disabled="sending"></textarea>
 
-    <p v-if="slots">
-      <label>
-        Foto (opsional, maksimal {{ slots }})
-        <input type="file" accept="image/jpeg,image/png" multiple :disabled="sending" @change="onPick" />
-      </label>
-    </p>
-    <p v-if="files.length" class="muted">{{ files.map((f) => f.name).join(', ') }}</p>
+    <div v-if="slots" style="margin-bottom: 20px">
+      <p>Foto (opsional, maksimal {{ slots }})</p>
+      <input ref="picker" type="file" accept="image/jpeg,image/png" multiple hidden @change="onPick" />
+      <button type="button" class="btn" :disabled="sending" @click="picker?.click()">
+        <AppIcon name="upload" />Pilih gambar
+      </button>
+    </div>
+    <ul v-if="files.length" class="bn-files">
+      <li v-for="(f, i) in files" :key="f.name + i">
+        <span class="name"><FilePreview :file="f" />{{ f.name }}</span>
+        <button type="button" class="btn" :disabled="sending" @click="files.splice(i, 1)">Hapus</button>
+      </li>
+    </ul>
     <p v-if="error" class="err" role="alert">{{ error }}</p>
 
     <button type="button" class="btn primary" :disabled="sending || !text.trim()" @click="send">
@@ -69,5 +78,4 @@ async function send() {
 
 <style scoped>
 textarea { width: 100%; min-height: 96px; }
-input[type='file'] { display: block; max-width: 100%; margin-top: 6px; }
 </style>

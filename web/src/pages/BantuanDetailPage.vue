@@ -3,7 +3,6 @@ import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import AduanBadge from '../components/AduanBadge.vue'
-import AddPhotos from '../domains/bantuan/AddPhotos.vue'
 import ReopenDialog from '../domains/bantuan/ReopenDialog.vue'
 import { errorMessage } from '../lib/api'
 import { PRIORITY_META } from '../domains/ticket/ticket-api'
@@ -73,11 +72,6 @@ async function load() {
     failed.value = errorMessage(e)
   }
 }
-
-// Berapa foto aduan yang masih boleh ditambahkan (5 per aduan, 10 dengan foto balasan).
-const photosLeft = computed(() =>
-  Math.min(5 - imagesOf().length, 10 - (ticket.value?.attachments.length ?? 0)),
-)
 
 // Muat ulang tanpa mengosongkan halaman, supaya pesan unggahan tidak hilang.
 // silent: muat ulang otomatis; kalau gagal, halaman yang sedang dibaca dibiarkan.
@@ -185,15 +179,6 @@ watch(() => route.params.id, load, { immediate: true })
           <img :src="attachmentUrl(product.code, ticket.id, img.id)" :alt="`Lampiran ${i + 1}`" />
         </a>
       </div>
-
-      <AddPhotos
-        v-if="!inHistory"
-        :key="ticket.id"
-        :code="product.code"
-        :ticket-id="ticket.id"
-        :max="photosLeft"
-        @uploaded="refresh()"
-      />
 
       <h2>Tanggapan tim</h2>
       <p v-if="!ticket.replies.length" class="muted">Belum ada balasan dari CS.</p>
