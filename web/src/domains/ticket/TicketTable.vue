@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '../../components/AppIcon.vue'
 import AduanBadge from '../../components/AduanBadge.vue'
-import { formatDate } from '../../foundation/format-date'
 import { fetchGroupMarks, PRIORITY_META, type Ticket } from './ticket-api'
 import { TICKET_TEXT as text } from './ticket-text'
 
