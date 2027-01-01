@@ -118,7 +118,7 @@ go run ./cmd/client-token -product KODE_PRODUK -user tes1 -name "Tes Satu"
 
 `KODE_PRODUK` dilihat di halaman Produk. Buka tautan yang muncul. Token hanya berlaku sekitar 5 menit.
 
-Pelapor mengakhiri sesinya lewat `DELETE /v1/help/{kode}/session`.
+Pelapor mengakhiri sesinya lewat `DELETE /v1/help/{kode}/session`. Kiriman (POST) halaman Bantuan wajib menyertakan header `X-Bantuan-Reporter` berisi ID pelapor yang untuknya halaman dibuka (`GET /v1/help/{kode}/session`); bila sesi di browser sudah milik orang lain, server menjawab 412.
 
 ## 8. Deploy
 

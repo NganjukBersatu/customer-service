@@ -1,6 +1,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import { api } from '../../lib/api'
 import type { TicketPriority } from '../ticket/ticket-api'
+import { helpApi } from './bantuan-session'
 import { shrinkImage } from './image-resize'
 
 export type { TicketPriority }
@@ -112,7 +113,7 @@ export function fetchHelpProduct(code: string): Promise<HelpProduct> {
 }
 
 export function createTicket(code: string, key: string, body: NewTicketBody) {
-  return api<{ id: string; ticket_number: string }>('POST', `${base(code)}/tickets`, body, {
+  return helpApi<{ id: string; ticket_number: string }>('POST', `${base(code)}/tickets`, body, {
     'Idempotency-Key': key,
   })
 }
@@ -121,7 +122,7 @@ export async function uploadAttachment(code: string, ticketId: string, file: Fil
   const form = new FormData()
   form.append('file', await shrinkImage(file, MAX_BYTES))
   const qs = replyId ? `?reply_id=${replyId}` : ''
-  return api<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments${qs}`, form)
+  return helpApi<{ id: string }>('POST', `${base(code)}/tickets/${ticketId}/attachments${qs}`, form)
 }
 
 export function fetchHelpTickets(
@@ -132,11 +133,11 @@ export function fetchHelpTickets(
   if (params.status) qs.set('status', params.status)
   if (params.q) qs.set('q', params.q)
   if (params.history) qs.set('history', 'true')
-  return api<HelpTicketPage>('GET', `${base(code)}/tickets?${qs}`)
+  return helpApi<HelpTicketPage>('GET', `${base(code)}/tickets?${qs}`)
 }
 
 export function closeTicket(code: string, id: string): Promise<HelpTicket> {
-  return api<HelpTicket>('POST', `${base(code)}/tickets/${id}/close`)
+  return helpApi<HelpTicket>('POST', `${base(code)}/tickets/${id}/close`)
 }
 
 export interface HelpReply {
@@ -164,12 +165,12 @@ export function attachmentUrl(code: string, ticketId: string, id: string): strin
 }
 
 export function fetchHelpTicket(code: string, id: string): Promise<HelpTicketDetail> {
-  return api<HelpTicketDetail>('GET', `${base(code)}/tickets/${id}`)
+  return helpApi<HelpTicketDetail>('GET', `${base(code)}/tickets/${id}`)
 }
 
 
 export function reopenTicket(code: string, id: string, reason: string) {
-  return api<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
+  return helpApi<HelpTicketDetail>('POST', `${base(code)}/tickets/${id}/reopen`, { reason })
 }
 
 
@@ -191,17 +192,17 @@ export interface HelpNotificationPage {
 
 export function fetchHelpNotifications(code: string, after: string): Promise<HelpNotificationPage> {
   const qs = after ? `?after=${encodeURIComponent(after)}` : ''
-  return api<HelpNotificationPage>('GET', `${base(code)}/notifications${qs}`)
+  return helpApi<HelpNotificationPage>('GET', `${base(code)}/notifications${qs}`)
 }
 
 export function markHelpNotificationRead(code: string, id: string) {
-  return api<{ unread: number }>('POST', `${base(code)}/notifications/${id}/read`)
+  return helpApi<{ unread: number }>('POST', `${base(code)}/notifications/${id}/read`)
 }
 
 export function markAllHelpNotificationsRead(code: string) {
-  return api<{ unread: number }>('POST', `${base(code)}/notifications/read-all`)
+  return helpApi<{ unread: number }>('POST', `${base(code)}/notifications/read-all`)
 }
 
 export function replyTicket(code: string, id: string, body: string) {
-  return api<{ id: string }>('POST', `${base(code)}/tickets/${id}/replies`, { body })
+  return helpApi<{ id: string }>('POST', `${base(code)}/tickets/${id}/replies`, { body })
 }

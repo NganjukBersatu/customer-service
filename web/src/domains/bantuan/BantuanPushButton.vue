@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
 import { helpProductKey } from './bantuan-api'
+import { savePushSubscription } from './bantuan-session'
 
 const product = inject(helpProductKey)!
 const supported = 'serviceWorker' in navigator && 'PushManager' in window
@@ -23,16 +24,7 @@ async function enable() {
       userVisibleOnly: true,
       applicationServerKey: public_key,
     })
-    const { endpoint, keys } = subscription.toJSON()
-    const response = await fetch(
-      `/v1/help/${encodeURIComponent(product.value.code)}/push/subscriptions`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint, p256dh: keys?.p256dh, auth: keys?.auth }),
-      },
-    )
-    if (!response.ok) throw new Error('save')
+    await savePushSubscription(product.value.code, subscription)
     active.value = true
   } catch (error) {
     console.error(error)

@@ -9,7 +9,7 @@ import {
   helpProductKey,
   type HelpProduct,
 } from '../domains/bantuan/bantuan-api'
-import { startHelpSession, tokenFromHash } from '../domains/bantuan/bantuan-session'
+import { resumeHelpSession, startHelpSession, tokenFromHash } from '../domains/bantuan/bantuan-session'
 import { helpExpired, helpNotFound, helpUnread, refreshHelpUnread } from '../domains/bantuan/bantuan-unread'
 import { BANTUAN_TEXT as T } from '../domains/bantuan/bantuan-text'
 import '../assets/bantuan.css'
@@ -50,6 +50,8 @@ async function load() {
       // Baru sesudah dijawab server, supaya Coba lagi tetap menukar token, bukan memakai sesi lama.
       await router.replace({ path: route.path, query: route.query, hash: '' })
     }
+    // Token yang ditolak mencabut sesi, jadi resume menjawab 401 dan halaman meminta dibuka lagi.
+    if (!token) await resumeHelpSession(code.value)
     await refreshHelpUnread(code.value)
     state.value = 'ready'
   } catch (e) {
@@ -58,14 +60,21 @@ async function load() {
   }
 }
 
-// Cek notifikasi baru tiap 15 detik.
+// Cek notifikasi baru tiap 15 detik, dan begitu tab dilihat lagi.
+function check() {
+  if (state.value === 'ready' && !helpExpired.value && !document.hidden) {
+    void refreshHelpUnread(code.value)
+  }
+}
 let poll: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
-  poll = setInterval(() => {
-    if (state.value === 'ready' && !helpExpired.value) void refreshHelpUnread(code.value)
-  }, 15000)
+  poll = setInterval(check, 15000)
+  document.addEventListener('visibilitychange', check)
 })
-onBeforeUnmount(() => clearInterval(poll))
+onBeforeUnmount(() => {
+  clearInterval(poll)
+  document.removeEventListener('visibilitychange', check)
+})
 
 watch(code, load, { immediate: true })
 // Tautan baru di tab yang sama hanya mengubah bagian #, jadi dipantau terpisah.

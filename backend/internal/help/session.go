@@ -202,7 +202,29 @@ type sessionOutput struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
 }
 
+type currentSessionOutput struct {
+	Body struct {
+		Reporter string `json:"reporter"`
+	}
+}
+
+// currentSession memberi tahu halaman untuk pelapor siapa ia dibuka.
+func (h *handler) currentSession(ctx context.Context, in *endSessionInput) (*currentSessionOutput, error) {
+	r, ok := h.store.sessionReporter(ctx, in.Code, in.token)
+	if !ok {
+		return nil, huma.Error401Unauthorized("Buka Bantuan lewat aplikasi Anda.")
+	}
+	out := &currentSessionOutput{}
+	out.Body.Reporter = r.ID
+	return out, nil
+}
+
 func (h *handler) registerSession(api huma.API, tags []string) {
+	huma.Register(api, huma.Operation{
+		OperationID: "help-get-session", Method: http.MethodGet, Path: "/v1/help/{code}/session",
+		Summary: "Pelapor sesi yang sedang dipakai", Tags: tags,
+	}, h.currentSession)
+
 	huma.Register(api, huma.Operation{
 		OperationID: "help-create-session", Method: http.MethodPost, Path: "/v1/help/{code}/session",
 		Summary: "Tukar token produk dengan sesi pelapor", Tags: tags,
