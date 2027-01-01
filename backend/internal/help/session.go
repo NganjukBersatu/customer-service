@@ -150,11 +150,53 @@ func (s *Store) createClientSession(ctx context.Context, c claims) (string, erro
 	return token, err
 }
 
+// endClientSession mencabut sesi yang tersimpan di cookie browser. Aman dipanggil tanpa sesi.
+func (s *Store) endClientSession(ctx context.Context, code, token string) error {
+	if token == "" {
+		return nil
+	}
+	sum := sha256.Sum256([]byte(token))
+	var n int
+	return s.db.QueryRow(ctx,
+		`WITH d AS (
+		   DELETE FROM client_sessions cs USING products p
+		   WHERE p.id = cs.product_id AND p.code = $2 AND cs.token_hash = $1 RETURNING 1
+		 ) SELECT count(*) FROM d`, hex.EncodeToString(sum[:]), code,
+	).Scan(&n)
+}
+
+// sessionCookie membuat cookie sesi pelapor. maxAge negatif menghapusnya dari browser.
+func sessionCookie(code, value string, maxAge int) http.Cookie {
+	secure, err := strconv.ParseBool(os.Getenv("COOKIE_SECURE"))
+	return http.Cookie{
+		Name: "bantuan_" + code, Value: value, Path: "/v1/help/" + code,
+		MaxAge: maxAge, HttpOnly: true,
+		Secure: err != nil || secure, SameSite: http.SameSiteLaxMode,
+	}
+}
+
+// previousSession membaca cookie sesi yang sedang dipakai browser; nama cookie bergantung pada kode produk.
+type previousSession struct{ token string }
+
+// Resolve dipanggil huma sebelum handler.
+func (p *previousSession) Resolve(ctx huma.Context) []error {
+	if c, err := huma.ReadCookie(ctx, "bantuan_"+ctx.Param("code")); err == nil {
+		p.token = c.Value
+	}
+	return nil
+}
+
 type sessionInput struct {
+	previousSession
 	Code string `path:"code"`
 	Body struct {
 		Token string `json:"token" maxLength:"2048"`
 	}
+}
+
+type endSessionInput struct {
+	previousSession
+	Code string `path:"code"`
 }
 type sessionOutput struct {
 	SetCookie http.Cookie `header:"Set-Cookie"`
@@ -166,25 +208,42 @@ func (h *handler) registerSession(api huma.API, tags []string) {
 		Summary: "Tukar token produk dengan sesi pelapor", Tags: tags,
 		DefaultStatus: http.StatusNoContent,
 	}, h.createSession)
+
+	huma.Register(api, huma.Operation{
+		OperationID: "help-end-session", Method: http.MethodDelete, Path: "/v1/help/{code}/session",
+		Summary: "Akhiri sesi pelapor", Tags: tags,
+		DefaultStatus: http.StatusNoContent,
+	}, h.endSession)
+}
+
+func (h *handler) endSession(ctx context.Context, in *endSessionInput) (*sessionOutput, error) {
+	if err := h.store.endClientSession(ctx, in.Code, in.token); err != nil {
+		return nil, h.fail(ctx, err)
+	}
+	return &sessionOutput{SetCookie: sessionCookie(in.Code, "", -1)}, nil
 }
 
 func (h *handler) createSession(ctx context.Context, in *sessionInput) (*sessionOutput, error) {
+	// Membawa token berarti ada yang masuk lagi: sesi lama di browser ini dicabut dulu, sah atau tidak tokennya,
+	// supaya pengguna berikutnya di perangkat yang sama tidak pernah memakai sesi orang sebelumnya.
+	if err := h.store.endClientSession(ctx, in.Code, in.token); err != nil {
+		return nil, h.fail(ctx, err)
+	}
 	secret, err := h.store.productSecret(ctx, in.Code)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
 	c, err := verifyToken(secret, in.Body.Token, in.Code, time.Now())
 	if secret == nil || err != nil {
-		return nil, huma.Error401Unauthorized("Tautan Bantuan tidak sah atau sudah kedaluwarsa.")
+		expired := sessionCookie(in.Code, "", -1)
+		return nil, huma.ErrorWithHeaders(
+			huma.Error401Unauthorized("Tautan Bantuan tidak sah atau sudah kedaluwarsa."),
+			http.Header{"Set-Cookie": {expired.String()}},
+		)
 	}
 	token, err := h.store.createClientSession(ctx, c)
 	if err != nil {
 		return nil, h.fail(ctx, err)
 	}
-	secure, err := strconv.ParseBool(os.Getenv("COOKIE_SECURE"))
-	return &sessionOutput{SetCookie: http.Cookie{
-		Name: "bantuan_" + in.Code, Value: token, Path: "/v1/help/" + in.Code,
-		MaxAge: int(clientSession.Seconds()), HttpOnly: true,
-		Secure: err != nil || secure, SameSite: http.SameSiteLaxMode,
-	}}, nil
+	return &sessionOutput{SetCookie: sessionCookie(in.Code, token, int(clientSession.Seconds()))}, nil
 }

@@ -40,14 +40,15 @@ async function load() {
     product.value = await fetchHelpProduct(code.value)
     const token = tokenFromHash(route.hash)
     if (token) {
-      // Token dihapus dari alamat supaya tidak tersimpan di riwayat atau ikut tersalin.
-      await router.replace({ path: route.path, query: route.query, hash: '' })
       try {
         await startHelpSession(code.value, token)
       } catch (e) {
-        // Token kedaluwarsa masih boleh lanjut bila sesi lama masih berlaku.
+        // Token ditolak: sesi lama sudah dicabut server, halaman meminta dibuka lagi dari aplikasi.
         if (!(e instanceof ApiError && e.status === 401)) throw e
       }
+      // Token dihapus dari alamat supaya tidak tersimpan di riwayat atau ikut tersalin.
+      // Baru sesudah dijawab server, supaya Coba lagi tetap menukar token, bukan memakai sesi lama.
+      await router.replace({ path: route.path, query: route.query, hash: '' })
     }
     await refreshHelpUnread(code.value)
     state.value = 'ready'
@@ -67,6 +68,13 @@ onMounted(() => {
 onBeforeUnmount(() => clearInterval(poll))
 
 watch(code, load, { immediate: true })
+// Tautan baru di tab yang sama hanya mengubah bagian #, jadi dipantau terpisah.
+watch(
+  () => tokenFromHash(route.hash),
+  (token) => {
+    if (token) void load()
+  },
+)
 </script>
 
 <template>

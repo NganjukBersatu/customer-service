@@ -100,7 +100,7 @@ func (h *handler) getAttachment(ctx context.Context, in *fileInput) (*fileOutput
 	}
 	return &fileOutput{
 		ContentType:  contentType,
-		CacheControl: "private, max-age=3600",
+		CacheControl: "private, no-store",
 		Nosniff:      "nosniff",
 		Body:         data,
 	}, nil
