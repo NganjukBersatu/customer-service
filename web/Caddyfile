@@ -1,0 +1,39 @@
+{
+	admin off
+	auto_https off
+	servers {
+		# Alamat IP klien hanya dibaca dari X-Real-IP bila permintaan datang dari proxy yang dikenal.
+		# Di Railway isi EDGE_PROXIES dengan rentang proxy tepinya; bawaan tidak mempercayai siapa pun dari luar.
+		trusted_proxies static {$EDGE_PROXIES:127.0.0.1/32}
+		client_ip_headers X-Real-IP
+	}
+}
+
+:{$PORT:8080} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	handle /v1/* {
+		reverse_proxy {$BACKEND_URL:http://backend:8080} {
+			# Ditimpa, bukan ditambah: X-Forwarded-For kiriman klien tidak pernah sampai ke backend.
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		root * /srv
+		header {
+			X-Frame-Options DENY
+			Content-Security-Policy "frame-ancestors 'none'"
+			Cache-Control no-cache
+		}
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+}

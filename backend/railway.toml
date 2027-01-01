@@ -1,0 +1,11 @@
+# Layanan backend. Root directory: backend. Path berkas konfigurasi di Railway: /backend/railway.toml.
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+# Migrasi berjalan sebelum versi baru menerima permintaan; gagal berarti deploy dihentikan.
+preDeployCommand = "migrate"
+healthcheckPath = "/v1/ping"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

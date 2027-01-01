@@ -1,0 +1,9 @@
+# Layanan web. Root directory: web. Path berkas konfigurasi di Railway: /web/railway.toml.
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+healthcheckPath = "/"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

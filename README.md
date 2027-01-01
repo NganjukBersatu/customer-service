@@ -117,3 +117,24 @@ go run ./cmd/client-token -product KODE_PRODUK -user tes1 -name "Tes Satu"
 ```
 
 `KODE_PRODUK` dilihat di halaman Produk. Buka tautan yang muncul. Token hanya berlaku sekitar 5 menit.
+
+Pelapor mengakhiri sesinya lewat `DELETE /v1/help/{kode}/session`.
+
+## 8. Deploy
+
+Dua image: `backend/Dockerfile` (api) dan `web/Dockerfile` (Caddy: berkas web dan penerus `/v1`, satu alamat). Database PostgreSQL 18. Hanya web yang diberi domain publik.
+
+| Layanan | Variabel |
+|---|---|
+| backend | `DATABASE_URL`, `APP_ADDR`, `PORT`, `CLIENT_SECRET_KEY`, `COOKIE_SECURE`, `TRUSTED_PROXIES` (jaringan web), `UPLOAD_DIR`, `VAPID_*` |
+| web | `BACKEND_URL` (alamat privat backend), `PORT`, `EDGE_PROXIES` (proxy di depan web yang boleh mengisi `X-Real-IP`) |
+
+- Foto disimpan di `UPLOAD_DIR` (`/data/uploads`); pasang volume di `/data`. Di Railway tambahkan `RAILWAY_RUN_UID=0` supaya volume bisa ditulis.
+- Migrasi: perintah `migrate` di image backend (pre-deploy di `backend/railway.toml`).
+- Akun CS pertama, di dalam kontainer backend:
+
+```
+read -s SET_USER_PASSWORD; export SET_USER_PASSWORD
+set-user -username admin
+unset SET_USER_PASSWORD
+```
