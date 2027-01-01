@@ -196,7 +196,7 @@ func Register(api huma.API, s *Service, logger *slog.Logger) {
 			Body: func(hctx huma.Context) {
 				hctx.SetHeader("Content-Type", contentType)
 				hctx.SetHeader("Content-Length", strconv.Itoa(len(data)))
-				hctx.SetHeader("Cache-Control", "private, max-age=86400")
+				hctx.SetHeader("Cache-Control", "private, no-store")
 				hctx.SetHeader("X-Content-Type-Options", "nosniff")
 				_, _ = hctx.BodyWriter().Write(data)
 			},
